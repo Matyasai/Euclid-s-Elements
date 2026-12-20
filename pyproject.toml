@@ -5,7 +5,7 @@ description = "Interactive Euclid's Elements proof tree and visualizer"
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
-testpaths = ["tests]
+testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--cov=src --cov-report=term-missing --cov-fail-under=99"
 
