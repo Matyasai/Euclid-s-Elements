@@ -1,12 +1,11 @@
 import math
 
-from math_framework.tolerance import is_close
+from math_framework.tolerance import is_close, is_zero
 
 class Point:
     """Represent a point in 2D Cartesian space."""
 
     def __init__(self, x: float, y: float) -> None:
-        """Initialize the point with its coordinates."""
         self.__x = x
         self.__y = y
 
@@ -34,7 +33,6 @@ class Circle:
     """Represent a circle in 2D Cartesian space by center point and radius."""
 
     def __init__(self, p: Point, r: float) -> None:
-        """Initialize the circle with its center and radius."""
         self.__p = p
         self.__r = r
 
@@ -72,7 +70,8 @@ class Segment:
     """Represent a segment in 2D Cartesian space by its extremities."""
 
     def __init__(self, p1: Point, p2: Point) -> None:
-        """Initialize the segment with its two endpoints."""
+        if p1 == p2:
+            raise ValueError("Segment endpoints must be distinct points.")
         if is_close(p1.x, p2.x) and p1.y > p2.y or p1.x > p2.x:
             p1, p2 = p2, p1
 
@@ -106,3 +105,95 @@ class Segment:
     def __repr__(self) -> str:
         """Return a readable representation of the segment."""
         return f'Segment({self.__p1}, {self.__p2})'
+
+class Line:
+    """Represent a line in 2D Cartesian space by its equation: ax + by + c = 0."""
+
+    def __init__(self, a: float, b: float, c: float):
+
+        norm = math.sqrt(a * a + b * b)
+        if is_zero(norm):
+            raise ValueError("Line coefficients a and b cannot both be zero.")
+
+        a, b, c = a / norm, b / norm, c / norm
+
+        # Fix a canonical sign so (a, b, c) and (-a, -b, -c) store identically
+        if (not is_zero(a) and a < 0) or (is_zero(a) and b < 0):
+            a, b, c = -a, -b, -c
+
+        self.__a = a
+        self.__b = b
+        self.__c = c
+
+    @property
+    def a(self) -> float:
+        """Return the coefficient of x in the line equation."""
+        return self.__a
+
+    @property
+    def b(self) -> float:
+        """Return the coefficient of y in the line equation."""
+        return self.__b
+
+    @property
+    def c(self) -> float:
+        """Return the constant term in the line equation."""
+        return self.__c
+
+    def __eq__(self, value) -> bool:
+        """Compare lines using the configured floating-point tolerance."""
+        if isinstance(value, Line):
+            return (is_close(self.__a, value.a) and
+                    is_close(self.__b, value.b) and
+                    is_close(self.__c, value.c))
+        return NotImplemented
+
+    def __repr__(self) -> str:
+        """Return a readable representation of the line."""
+        return f'Line({self.__a}, {self.__b}, {self.__c})'
+
+    def __str__(self):
+        """Return a human-readable representation of the line equation."""
+        return f'{self.__a}x + {self.__b}y + {self.__c} = 0'
+
+    @classmethod
+    def from_points(cls, p1: Point, p2: Point) -> 'Line':
+        """Create a line from two distinct points."""
+        if p1 == p2:
+            raise ValueError("Cannot create a line from two identical points.")
+
+        a = p2.y - p1.y
+        b = p1.x - p2.x
+        c = -(a * p1.x + b * p1.y)
+
+        return cls(a, b, c)
+
+    @classmethod
+    def from_segment(cls, segment: Segment) -> 'Line':
+        """Create a line from a segment."""
+        p1, p2 = segment.points
+        return cls.from_points(p1, p2)
+
+    def distance_to_point(self, point: Point) -> float:
+        """Calculate the perpendicular distance from the line to a point."""
+        return abs(self.__a * point.x + self.__b * point.y + self.__c)
+
+    def intersection_with(self, other: 'Line') -> Point | None:
+        """Calculate the intersection point of two lines, if it exists."""
+        determinant = self.__a * other.b - other.a * self.__b
+
+        if is_zero(determinant):
+            return None  # Lines are parallel or coincident
+
+        x = (other.b * -self.__c - self.__b * -other.c) / determinant
+        y = (self.__a * -other.c - other.a * -self.__c) / determinant
+
+        return Point(x, y)
+
+    def is_parallel_to(self, other: 'Line') -> bool:
+        """Determine if two lines are parallel."""
+        return self.intersection_with(other) is None and other != self
+
+    def is_perpendicular_to(self, other: 'Line') -> bool:
+        """Determine if two lines are perpendicular."""
+        return is_zero(self.__a * other.a + self.__b * other.b)

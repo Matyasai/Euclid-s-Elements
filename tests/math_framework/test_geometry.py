@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from math_framework.geometry import Circle, Point, Segment
+from math_framework.geometry import Circle, Line, Point, Segment
 
 
 class TestPoint(unittest.TestCase):
@@ -78,6 +78,79 @@ class TestSegment(unittest.TestCase):
         self.assertEqual(
             repr(segment), "Segment(Point(0.0, 0.0), Point(1.0, 1.0))"
         )
+
+
+class TestLine(unittest.TestCase):
+    def test_coefficients_are_normalized_and_repr_and_str(self):
+        line = Line(3.0, 4.0, -10.0)
+
+        self.assertAlmostEqual(line.a, 0.6)
+        self.assertAlmostEqual(line.b, 0.8)
+        self.assertAlmostEqual(line.c, -2.0)
+        self.assertEqual(repr(line), "Line(0.6, 0.8, -2.0)")
+        self.assertEqual(str(line), "0.6x + 0.8y + -2.0 = 0")
+
+    def test_coefficients_use_a_canonical_sign(self):
+        self.assertEqual(Line(3.0, 4.0, -10.0), Line(-3.0, -4.0, 10.0))
+
+        vertical = Line(0.0, -2.0, 4.0)
+        self.assertEqual(vertical.a, 0.0)
+        self.assertEqual(vertical.b, 1.0)
+        self.assertEqual(vertical.c, -2.0)
+
+    def test_zero_direction_coefficients_are_rejected(self):
+        with self.assertRaises(ValueError):
+            Line(0.0, 0.0, 1.0)
+
+    def test_equality_compares_lines_and_rejects_other_types(self):
+        self.assertEqual(Line(1.0, 1.0, -2.0), Line(-2.0, -2.0, 4.0))
+        self.assertNotEqual(Line(1.0, 1.0, -2.0), Line(1.0, 1.0, -3.0))
+        self.assertNotEqual(Line(1.0, 1.0, -2.0), object())
+
+    def test_from_points_and_rejects_identical_points(self):
+        line = Line.from_points(Point(0.0, 2.0), Point(3.0, 2.0))
+
+        self.assertEqual(line, Line(0.0, 1.0, -2.0))
+        with self.assertRaises(ValueError):
+            Line.from_points(Point(1.0, 1.0), Point(1.0, 1.0))
+
+    def test_from_segment(self):
+        segment = Segment(Point(0.0, 0.0), Point(0.0, 2.0))
+
+        self.assertEqual(Line.from_segment(segment), Line(1.0, 0.0, 0.0))
+
+    def test_distance_to_point(self):
+        line = Line(0.0, 1.0, -2.0)
+
+        self.assertEqual(line.distance_to_point(Point(1.0, 5.0)), 3.0)
+        self.assertEqual(line.distance_to_point(Point(1.0, 2.0)), 0.0)
+
+    def test_intersection_with_intersecting_lines(self):
+        vertical = Line(1.0, 0.0, -2.0)
+        horizontal = Line(0.0, 1.0, -3.0)
+
+        self.assertEqual(vertical.intersection_with(horizontal), Point(2.0, 3.0))
+
+    def test_intersection_with_parallel_and_coincident_lines(self):
+        line = Line(0.0, 1.0, -2.0)
+
+        self.assertIsNone(line.intersection_with(Line(0.0, 1.0, -5.0)))
+        self.assertIsNone(line.intersection_with(Line(0.0, -2.0, 4.0)))
+
+    def test_is_parallel_to_distinguishes_parallel_and_nonparallel_lines(self):
+        line = Line(0.0, 1.0, -2.0)
+
+        self.assertTrue(line.is_parallel_to(Line(0.0, 1.0, -5.0)))
+        self.assertFalse(line.is_parallel_to(Line(1.0, 0.0, -2.0)))
+        self.assertFalse(line.is_parallel_to(Line(0.0, 1.0, -2.0)))
+
+    def test_is_perpendicular_to(self):
+        horizontal = Line(0.0, 1.0, -2.0)
+        vertical = Line(1.0, 0.0, -3.0)
+        other_horizontal = Line(0.0, 1.0, -5.0)
+
+        self.assertTrue(horizontal.is_perpendicular_to(vertical))
+        self.assertFalse(horizontal.is_perpendicular_to(other_horizontal))
 
 
 if __name__ == "__main__":
