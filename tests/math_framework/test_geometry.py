@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from math_framework.geometry import Circle, Line, Point, Segment
+from math_framework.geometry import Angle, Circle, Line, Point, Segment
 
 
 class TestPoint(unittest.TestCase):
@@ -151,6 +151,60 @@ class TestLine(unittest.TestCase):
 
         self.assertTrue(horizontal.is_perpendicular_to(vertical))
         self.assertFalse(horizontal.is_perpendicular_to(other_horizontal))
+
+
+class TestAngle(unittest.TestCase):
+    def test_points_vertex_and_right_angle_measure(self):
+        first = Point(1.0, 0.0)
+        vertex = Point(0.0, 0.0)
+        second = Point(0.0, 1.0)
+        angle = Angle(first, vertex, second)
+
+        self.assertIs(angle.p1, first)
+        self.assertIs(angle.vertex, vertex)
+        self.assertIs(angle.p2, second)
+        self.assertAlmostEqual(angle.measure, math.pi / 2)
+        self.assertTrue(angle.is_right_angle)
+        self.assertFalse(angle.is_acute_angle)
+        self.assertFalse(angle.is_obtuse_angle)
+
+    def test_acute_and_obtuse_angle_classification(self):
+        vertex = Point(0.0, 0.0)
+        acute = Angle(Point(1.0, 0.0), vertex, Point(1.0, 1.0))
+        obtuse = Angle(Point(1.0, 0.0), vertex, Point(-1.0, 1.0))
+
+        self.assertAlmostEqual(acute.measure, math.pi / 4)
+        self.assertTrue(acute.is_acute_angle)
+        self.assertFalse(acute.is_obtuse_angle)
+        self.assertAlmostEqual(obtuse.measure, 3 * math.pi / 4)
+        self.assertTrue(obtuse.is_obtuse_angle)
+        self.assertFalse(obtuse.is_acute_angle)
+
+    def test_equality_compares_angle_measure(self):
+        vertex = Point(0.0, 0.0)
+        right_angle = Angle(Point(1.0, 0.0), vertex, Point(0.0, 1.0))
+        same_measure = Angle(Point(2.0, 0.0), vertex, Point(0.0, 3.0))
+        acute_angle = Angle(Point(1.0, 0.0), vertex, Point(1.0, 1.0))
+
+        self.assertEqual(right_angle, same_measure)
+        self.assertNotEqual(right_angle, acute_angle)
+        self.assertNotEqual(right_angle, object())
+
+    def test_rejects_vertex_equal_to_either_point(self):
+        vertex = Point(0.0, 0.0)
+
+        with self.assertRaises(ValueError):
+            Angle(vertex, vertex, Point(1.0, 0.0))
+        with self.assertRaises(ValueError):
+            Angle(Point(1.0, 0.0), vertex, vertex)
+
+    def test_rejects_zero_and_straight_angles(self):
+        vertex = Point(0.0, 0.0)
+
+        with self.assertRaises(ValueError):
+            Angle(Point(1.0, 0.0), vertex, Point(2.0, 0.0))
+        with self.assertRaises(ValueError):
+            Angle(Point(1.0, 0.0), vertex, Point(-1.0, 0.0))
 
 
 if __name__ == "__main__":

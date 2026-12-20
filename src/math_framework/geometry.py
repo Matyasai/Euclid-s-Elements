@@ -197,3 +197,66 @@ class Line:
     def is_perpendicular_to(self, other: 'Line') -> bool:
         """Determine if two lines are perpendicular."""
         return is_zero(self.__a * other.a + self.__b * other.b)
+
+class Angle:
+    """Represent an angle in 2D Cartesian space by its vertex and two points"""
+
+    def __init__(self, p1: Point, vertex: Point, p2: Point) -> None:
+        """Initialize an angle from two points and its vertex."""
+        if vertex == p1 or vertex == p2:
+            raise ValueError('All points must be distinct to define an angle.')
+        self.__vertex = vertex
+        self.__p1 = p1
+        self.__p2 = p2
+
+        m = self.measure
+        if is_close(m, 0.0) or is_close(m, math.pi):
+            raise ValueError("Degenerate angles (0 and 180 degrees) are not allowed.")
+
+    @property
+    def measure(self) -> float:
+        """Return the angle measure in radians in (0, pi)."""
+        ux, uy = self.__p1.x - self.__vertex.x, self.__p1.y - self.__vertex.y
+        vx, vy = self.__p2.x - self.__vertex.x, self.__p2.y - self.__vertex.y
+        dot = ux * vx + uy * vy
+        cross = ux * vy - uy * vx
+        return math.atan2(abs(cross), dot)
+
+    @property
+    def is_right_angle(self) -> bool:
+        """Return True if the angle is a right angle (90 degrees)."""
+        return is_close(self.measure, math.pi / 2)
+
+    @property
+    def is_obtuse_angle(self) -> bool:
+        """Return True if the angle is strictly between 90 and 180 degrees."""
+        m = self.measure
+        return m > math.pi / 2 and not is_close(m, math.pi / 2)
+
+    @property
+    def is_acute_angle(self) -> bool:
+        """Return True if the angle is strictly between 0 and 90 degrees."""
+        m = self.measure
+        return m < math.pi / 2 and not is_close(m, math.pi / 2)
+
+
+    def __eq__(self, value: 'Angle') -> bool:
+        """Compare angles by their values"""
+        if isinstance(value, Angle):
+            return is_close(self.measure, value.measure)
+        return NotImplemented
+
+    @property
+    def p1(self) -> Point:
+        """Return the first point defining the angle."""
+        return self.__p1
+
+    @property
+    def vertex(self) -> Point:
+        """Return the vertex of the angle."""
+        return self.__vertex
+
+    @property
+    def p2(self) -> Point:
+        """Return the second point defining the angle."""
+        return self.__p2
