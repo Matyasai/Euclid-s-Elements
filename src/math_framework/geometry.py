@@ -23,7 +23,7 @@ class Point:
         """Calculate the Euclidean distance between two points."""
         dx = self.__x - other.x
         dy = self.__y - other.y
-        return math.sqrt(dx * dx + dy * dy)
+        return math.hypot(dx, dy)
 
     def __eq__(self, value) -> bool:
         """Compare points using the configured floating-point tolerance."""

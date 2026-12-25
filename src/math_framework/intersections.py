@@ -3,6 +3,7 @@ import math
 from math_framework.geometry import Point, Circle
 from math_framework.tolerance import is_close
 
+
 def intersect_circles(c1: Circle, c2: Circle) -> list[Point]:
     """Return the distinct intersection points of two circles.
 
