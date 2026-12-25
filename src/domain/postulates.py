@@ -11,6 +11,4 @@ def postulate_2(segment: Segment) -> Line:
 
 def postulate_3(center: Point, radius: float) -> Circle:
     """Construct a circle with a given center and radius."""
-    if radius < 0 or is_close(radius, 0):
-        raise ValueError("Radius must be positive.")
     return Circle(center, radius)

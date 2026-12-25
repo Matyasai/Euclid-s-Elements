@@ -33,6 +33,8 @@ class Circle:
     """Represent a circle in 2D Cartesian space by center point and radius."""
 
     def __init__(self, p: Point, r: float) -> None:
+        if r < 0 or is_zero(r):
+            raise ValueError('Radius must be positive.')
         self.__p = p
         self.__r = r
 
