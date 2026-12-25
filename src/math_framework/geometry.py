@@ -268,3 +268,73 @@ class Angle:
     def p2(self) -> Point:
         """Return the second point defining the angle."""
         return self.__p2
+
+
+class Triangle:
+    """Represent a non-degenerate triangle defined by three points."""
+
+    def __init__(self, p1: Point, p2: Point, p3: Point) -> None:
+        """Initialize a triangle from three non-collinear vertices."""
+        try:
+            a1 = Angle(p2, p1, p3)
+            a2 = Angle(p1, p2, p3)
+            a3 = Angle(p1, p3, p2)
+        except ValueError as err:
+            raise ValueError(
+                "Vertices must be distinct and non-collinear."
+            ) from err
+
+        self.__p1, self.__p2, self.__p3 = p1, p2, p3
+        self.__angles = (a1, a2, a3)
+
+    @property
+    def vertices(self) -> tuple[Point, Point, Point]:
+        """Return the vertices of the triangle."""
+        return self.__p1, self.__p2, self.__p3
+
+    @property
+    def angles(self) -> tuple[Angle, Angle, Angle]:
+        """Return the angles of the triangle."""
+        return self.__angles
+
+    @property
+    def sides(self) -> tuple[Segment, Segment, Segment]:
+        """Return the sides of the triangle as segments."""
+        return (
+            Segment(self.__p1, self.__p2),
+            Segment(self.__p2, self.__p3),
+            Segment(self.__p3, self.__p1),
+        )
+
+    @property
+    def perimeter(self) -> float:
+        """Return the perimeter of the triangle."""
+        return sum(side.length for side in self.sides)
+
+    @property
+    def area(self) -> float:
+        """Return the area of the triangle using Heron's formula."""
+        a, b, c = (side.length for side in self.sides)
+        s = (a + b + c) / 2
+        return math.sqrt(s * (s - a) * (s - b) * (s - c))
+
+    @property
+    def is_equilateral(self) -> bool:
+        """Return True if the triangle is equilateral."""
+        a, b, c = (side.length for side in self.sides)
+        return is_close(a, b) and is_close(b, c) and is_close(a, c)
+
+    @property
+    def is_isosceles(self) -> bool:
+        """Return True if the triangle is isosceles."""
+        a, b, c = (side.length for side in self.sides)
+        return is_close(a, b) or is_close(b, c) or is_close(a, c)
+
+    def __eq__(self, value: object) -> bool:
+        """Return True if both triangles share the same vertices in any order."""
+        if not isinstance(value, Triangle):
+            return NotImplemented
+        return all(
+            any(p == q for q in value.vertices)
+            for p in self.vertices
+        )

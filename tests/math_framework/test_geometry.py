@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from math_framework.geometry import Angle, Circle, Line, Point, Segment
+from math_framework.geometry import Angle, Circle, Line, Point, Segment, Triangle
 
 
 class TestPoint(unittest.TestCase):
@@ -205,6 +205,61 @@ class TestAngle(unittest.TestCase):
             Angle(Point(1.0, 0.0), vertex, Point(2.0, 0.0))
         with self.assertRaises(ValueError):
             Angle(Point(1.0, 0.0), vertex, Point(-1.0, 0.0))
+
+
+class TestTriangle(unittest.TestCase):
+    def test_vertices_angles_and_sides(self):
+        first = Point(0.0, 0.0)
+        second = Point(3.0, 0.0)
+        third = Point(0.0, 4.0)
+        triangle = Triangle(first, second, third)
+
+        self.assertEqual(triangle.vertices, (first, second, third))
+        self.assertEqual(len(triangle.angles), 3)
+        self.assertAlmostEqual(triangle.angles[0].measure, math.pi / 2)
+        self.assertAlmostEqual(
+            sum(angle.measure for angle in triangle.angles), math.pi
+        )
+        self.assertEqual(
+            tuple(side.length for side in triangle.sides), (3.0, 5.0, 4.0)
+        )
+
+    def test_perimeter_and_area(self):
+        triangle = Triangle(Point(0.0, 0.0), Point(3.0, 0.0), Point(0.0, 4.0))
+
+        self.assertAlmostEqual(triangle.perimeter, 12.0)
+        self.assertAlmostEqual(triangle.area, 6.0)
+
+    def test_rejects_repeated_and_collinear_vertices(self):
+        first = Point(0.0, 0.0)
+
+        with self.assertRaises(ValueError):
+            Triangle(first, first, Point(0.0, 1.0))
+        with self.assertRaises(ValueError):
+            Triangle(first, Point(1.0, 0.0), Point(2.0, 0.0))
+
+    def test_triangle_classifications(self):
+        scalene = Triangle(Point(0.0, 0.0), Point(3.0, 0.0), Point(0.0, 4.0))
+        isosceles = Triangle(Point(0.0, 0.0), Point(2.0, 0.0), Point(0.0, 2.0))
+        equilateral = Triangle(
+            Point(0.0, 0.0), Point(2.0, 0.0), Point(1.0, math.sqrt(3.0))
+        )
+
+        self.assertFalse(scalene.is_equilateral)
+        self.assertFalse(scalene.is_isosceles)
+        self.assertFalse(isosceles.is_equilateral)
+        self.assertTrue(isosceles.is_isosceles)
+        self.assertTrue(equilateral.is_equilateral)
+        self.assertTrue(equilateral.is_isosceles)
+
+    def test_equality_ignores_vertex_order(self):
+        first = Triangle(Point(0.0, 0.0), Point(3.0, 0.0), Point(0.0, 4.0))
+        reordered = Triangle(Point(0.0, 4.0), Point(0.0, 0.0), Point(3.0, 0.0))
+        different = Triangle(Point(0.0, 0.0), Point(3.0, 0.0), Point(0.0, 5.0))
+
+        self.assertEqual(first, reordered)
+        self.assertNotEqual(first, different)
+        self.assertNotEqual(first, object())
 
 
 if __name__ == "__main__":
