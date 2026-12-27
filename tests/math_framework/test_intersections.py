@@ -1,8 +1,87 @@
 import math
 import unittest
 
-from math_framework.geometry import Circle, Point
-from math_framework.intersections import intersect_circles
+from math_framework.geometry import Circle, Line, Point
+from math_framework.intersections import (
+    intersect_circles,
+    intersect_line_circle,
+)
+
+
+class TestIntersectLineCircle(unittest.TestCase):
+    def test_horizontal_and_vertical_secants(self):
+        circle = Circle(Point(0.0, 0.0), 2.0)
+
+        horizontal = intersect_line_circle(Line(0.0, 1.0, -1.0), circle)
+        vertical = intersect_line_circle(Line(1.0, 0.0, -1.0), circle)
+
+        self.assertEqual(
+            horizontal, [Point(-math.sqrt(3.0), 1.0), Point(math.sqrt(3.0), 1.0)]
+        )
+        self.assertEqual(
+            vertical, [Point(1.0, math.sqrt(3.0)), Point(1.0, -math.sqrt(3.0))]
+        )
+
+    def test_diagonal_secant(self):
+        intersections = intersect_line_circle(
+            Line(1.0, -1.0, 0.0),
+            Circle(Point(0.0, 0.0), math.sqrt(2.0)),
+        )
+
+        self.assertEqual(intersections, [Point(1.0, 1.0), Point(-1.0, -1.0)])
+
+    def test_tangent_and_tangent_within_tolerance(self):
+        circle = Circle(Point(0.0, 0.0), 1.0)
+
+        self.assertEqual(
+            intersect_line_circle(Line(0.0, 1.0, -1.0), circle),
+            [Point(0.0, 1.0)],
+        )
+        self.assertEqual(
+            intersect_line_circle(Line(0.0, 1.0, -1.0 - 5e-10), circle),
+            [Point(0.0, 1.0 + 5e-10)],
+        )
+
+    def test_disjoint_line_has_no_intersections(self):
+        intersections = intersect_line_circle(
+            Line(0.0, 1.0, -1.0 - 2e-9),
+            Circle(Point(0.0, 0.0), 1.0),
+        )
+
+        self.assertEqual(intersections, [])
+
+    def test_line_through_circle_center_has_opposite_intersections(self):
+        intersections = intersect_line_circle(
+            Line(1.0, 1.0, 1.0),
+            Circle(Point(1.0, -2.0), 3.0),
+        )
+
+        self.assertEqual(len(intersections), 2)
+        self.assertAlmostEqual(intersections[0].distance_to(Point(1.0, -2.0)), 3.0)
+        self.assertAlmostEqual(intersections[1].distance_to(Point(1.0, -2.0)), 3.0)
+        self.assertAlmostEqual(
+            (intersections[0].x - 1.0) + (intersections[1].x - 1.0),
+            0.0,
+        )
+        self.assertAlmostEqual(
+            (intersections[0].y + 2.0) + (intersections[1].y + 2.0),
+            0.0,
+        )
+
+    def test_small_and_large_scale_secants(self):
+        small = intersect_line_circle(
+            Line(0.0, 1.0, -5e-7),
+            Circle(Point(0.0, 0.0), 1e-6),
+        )
+        large = intersect_line_circle(
+            Line(0.0, 1.0, -5e8),
+            Circle(Point(0.0, 0.0), 1e9),
+        )
+
+        self.assertEqual(len(small), 2)
+        self.assertAlmostEqual(abs(small[0].x), math.sqrt(0.75) * 1e-6)
+        self.assertEqual(len(large), 2)
+        self.assertAlmostEqual(abs(large[0].x), math.sqrt(0.75) * 1e9)
 
 
 class TestIntersectCircles(unittest.TestCase):

@@ -1,7 +1,39 @@
 import math
 
-from math_framework.geometry import Point, Circle
+from math_framework.geometry import Circle, Line, Point
 from math_framework.tolerance import is_close
+
+
+def intersect_line_circle(line: Line, circle: Circle) -> list[Point]:
+    """Return zero, one, or two points where a line meets a circle.
+
+    Tangency is checked with the shared linear-distance tolerance before
+    disjointness, matching the scale behavior used for circle intersections.
+    """
+    center = circle.center
+    signed_dist = line.a * center.x + line.b * center.y + line.c
+    foot_x = center.x - line.a * signed_dist
+    foot_y = center.y - line.b * signed_dist
+    dist = abs(signed_dist)
+    radius = circle.radius
+
+    if is_close(dist, radius):
+        return [Point(foot_x, foot_y)]
+    if dist > radius:
+        return []
+
+    offset = math.sqrt(max(0.0, (radius - dist) * (radius + dist)))
+    direction_x, direction_y = -line.b, line.a
+    return [
+        Point(
+            foot_x + direction_x * offset,
+            foot_y + direction_y * offset,
+        ),
+        Point(
+            foot_x - direction_x * offset,
+            foot_y - direction_y * offset,
+        ),
+    ]
 
 
 def intersect_circles(c1: Circle, c2: Circle) -> list[Point]:

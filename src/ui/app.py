@@ -12,6 +12,25 @@ from math_framework.geometry import Point
 from .canvas_view import ProofCanvas
 from .dag_view import NODE_COLORS, DagView
 
+PROPOSITION_INPUT_FIELDS: dict[
+    str, tuple[tuple[str, str, str], ...]
+] = {
+    "PROP.I.1": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "1"),
+        ("by", "B · y", "0"),
+    ),
+    "PROP.I.2": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "2"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "2"),
+        ("cy", "C · y", "1"),
+    ),
+}
+
 
 class ElementsApp:
     """Manage the application window and coordinate graph/detail views."""
@@ -22,6 +41,7 @@ class ElementsApp:
         self.graph = build_elements_graph()
         self.selected_node: ElementNode | None = None
         self.steps: list[ProofStep] = []
+        self.proof_points: tuple[Point, ...] = ()
         self.current_step = 0
         self.playback_job: str | None = None
         self.playback_delay_ms = 900
@@ -246,6 +266,7 @@ class ElementsApp:
         builder = PROPOSITIONS.get(node.id)
         if builder is None:
             self.steps = []
+            self.proof_points = ()
             self.current_step = 0
             ttk.Separator(self.detail_content).pack(fill=tk.X, pady=14)
             ttk.Label(
@@ -257,7 +278,7 @@ class ElementsApp:
             self.status_var.set(f"Selected {node.id} · {node.kind.value}.")
             return
 
-        self._build_proof_controls()
+        self._build_proof_controls(node)
         self.apply_inputs()
         self.status_var.set(f"Selected {node.id} · interactive construction.")
 
@@ -288,7 +309,7 @@ class ElementsApp:
                     links, text="None", style="Muted.TLabel"
                 ).pack(side=tk.LEFT)
 
-    def _build_proof_controls(self) -> None:
+    def _build_proof_controls(self, node: ElementNode) -> None:
         """Create proposition inputs, drawing surface, and playback controls."""
         ttk.Separator(self.detail_content).pack(fill=tk.X, pady=(8, 14))
         ttk.Label(
@@ -300,19 +321,17 @@ class ElementsApp:
         inputs = ttk.Frame(self.detail_content, style="Card.TFrame")
         inputs.pack(fill=tk.X, pady=(0, 6))
         self.input_vars = {
-            "ax": tk.StringVar(value="0"),
-            "ay": tk.StringVar(value="0"),
-            "bx": tk.StringVar(value="1"),
-            "by": tk.StringVar(value="0"),
+            field[0]: tk.StringVar(value=field[2])
+            for field in PROPOSITION_INPUT_FIELDS[node.id]
         }
-        for column, (key, label) in enumerate(
-            (("ax", "A · x"), ("ay", "A · y"), ("bx", "B · x"), ("by", "B · y"))
-        ):
+        input_fields = PROPOSITION_INPUT_FIELDS[node.id]
+        for column, field in enumerate(input_fields):
+            key, label = field[0], field[1]
             ttk.Label(
                 inputs, text=label, style="Muted.TLabel"
             ).grid(row=0, column=column, sticky="w", padx=(0, 7))
             ttk.Entry(
-                inputs, textvariable=self.input_vars[key], width=9
+                inputs, textvariable=self.input_vars[key], width=8
             ).grid(row=1, column=column, sticky="ew", padx=(0, 8))
             inputs.columnconfigure(column, weight=1)
         self.choose_second = tk.BooleanVar(value=False)
@@ -320,13 +339,24 @@ class ElementsApp:
             inputs,
             text="Choose the other intersection",
             variable=self.choose_second,
-        ).grid(row=0, column=4, rowspan=2, sticky="w", padx=(8, 10))
+        ).grid(
+            row=2,
+            column=0,
+            columnspan=max(len(input_fields) - 1, 1),
+            sticky="w",
+            pady=(8, 0),
+        )
         ttk.Button(
             inputs,
             text="Apply",
             style="Accent.TButton",
             command=self.apply_inputs,
-        ).grid(row=0, column=5, rowspan=2, sticky="e")
+        ).grid(
+            row=2,
+            column=len(input_fields) - 1,
+            sticky="e",
+            pady=(8, 0),
+        )
 
         self.input_error_var = tk.StringVar(value="")
         ttk.Label(
@@ -402,15 +432,20 @@ class ElementsApp:
                 return
             values[key] = value
         try:
+            point_letters = tuple(dict.fromkeys(key[0] for key in values))
+            points = tuple(
+                Point(values[f"{letter}x"], values[f"{letter}y"])
+                for letter in point_letters
+            )
             self.steps = PROPOSITIONS[node.id](
-                Point(values["ax"], values["ay"]),
-                Point(values["bx"], values["by"]),
+                *points,
                 choose_second=self.choose_second.get(),
             )
         except ValueError as error:
             self._set_input_error(str(error))
             return
 
+        self.proof_points = points
         self.input_error_var.set("")
         self.current_step = 1 if self.steps else 0
         self._update_step_display()
@@ -418,6 +453,7 @@ class ElementsApp:
     def _set_input_error(self, message: str) -> None:
         """Clear any stale construction and show an inline validation message."""
         self.steps = []
+        self.proof_points = ()
         self.current_step = 0
         self.input_error_var.set(message)
         self._update_step_display()
@@ -435,7 +471,9 @@ class ElementsApp:
         else:
             self.description_var.set("")
             self.justification_var.set("")
-        self.proof_canvas.set_proof(self.steps, self.current_step)
+        self.proof_canvas.set_proof(
+            self.steps, self.current_step, self.proof_points
+        )
         self.prev_button.configure(
             state=tk.NORMAL if self.current_step > 1 else tk.DISABLED
         )

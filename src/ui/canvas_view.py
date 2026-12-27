@@ -7,6 +7,8 @@ from math_framework.geometry import Circle, Line, Point, Segment, Triangle
 
 from .viewport import Viewport, fit_proof
 
+POINT_LABELS: tuple[str, ...] = ("A", "B", "C", "D", "G", "L")
+
 
 class ProofCanvas(tk.Canvas):
     """Draw cumulative proof geometry with the current step emphasized."""
@@ -22,12 +24,19 @@ class ProofCanvas(tk.Canvas):
         )
         self.steps: list[ProofStep] = []
         self.current_step = 0
+        self.named_points: tuple[Point, ...] = ()
         self.bind("<Configure>", self._on_configure)
 
-    def set_proof(self, steps: list[ProofStep], current_step: int = 0) -> None:
+    def set_proof(
+        self,
+        steps: list[ProofStep],
+        current_step: int = 0,
+        named_points: tuple[Point, ...] = (),
+    ) -> None:
         """Replace the rendered proof and redraw through the requested step."""
         self.steps = steps
         self.current_step = min(max(current_step, 0), len(steps))
+        self.named_points = named_points
         self.redraw()
 
     def set_step(self, current_step: int) -> None:
@@ -47,7 +56,7 @@ class ProofCanvas(tk.Canvas):
             return
         visible_steps = self.steps[: self.current_step]
         viewport = fit_proof(self.steps, width, height)
-        point_labels = self._point_labels(visible_steps)
+        point_labels = self._point_labels(visible_steps, self.named_points)
         for index, step in enumerate(visible_steps, start=1):
             current = index == self.current_step
             color = "#2563EB" if current else "#A9B6C8"
@@ -58,9 +67,16 @@ class ProofCanvas(tk.Canvas):
                 )
 
     @staticmethod
-    def _point_labels(steps: list[ProofStep]) -> dict[tuple[float, float], str]:
-        """Assign concise labels to the first three distinct proof points."""
-        points: list[Point] = []
+    def _point_labels(
+        steps: list[ProofStep],
+        named_points: tuple[Point, ...] = (),
+    ) -> list[tuple[Point, str]]:
+        """Use given point names, then label constructed points in order."""
+        labels = [
+            (point, POINT_LABELS[index])
+            for index, point in enumerate(named_points)
+            if index < len(POINT_LABELS)
+        ]
         for step in steps:
             for shape in step.elements:
                 candidates: tuple[Point, ...] = ()
@@ -73,12 +89,14 @@ class ProofCanvas(tk.Canvas):
                 elif isinstance(shape, Triangle):
                     candidates = shape.vertices
                 for point in candidates:
-                    if not any(point == known for known in points):
-                        points.append(point)
-        labels: dict[tuple[float, float], str] = {}
-        for index, point in enumerate(points):
-            label = chr(ord("A") + index) if index < 3 else f"P{index + 1}"
-            labels[(point.x, point.y)] = label
+                    if not any(point == known for known, _ in labels):
+                        index = len(labels)
+                        label = (
+                            POINT_LABELS[index]
+                            if index < len(POINT_LABELS)
+                            else f"P{index + 1}"
+                        )
+                        labels.append((point, label))
         return labels
 
     def _draw_shape(
@@ -87,7 +105,7 @@ class ProofCanvas(tk.Canvas):
         viewport: Viewport,
         color: str,
         width: float,
-        labels: dict[tuple[float, float], str],
+        labels: list[tuple[Point, str]],
     ) -> None:
         """Draw one supported geometry value in canvas coordinates."""
         if isinstance(shape, Point):
@@ -134,7 +152,7 @@ class ProofCanvas(tk.Canvas):
         point: Point,
         viewport: Viewport,
         color: str,
-        labels: dict[tuple[float, float], str],
+        labels: list[tuple[Point, str]],
     ) -> None:
         """Render a point marker and its assigned short label."""
         sx, sy = viewport.to_canvas(point)
@@ -147,7 +165,9 @@ class ProofCanvas(tk.Canvas):
             fill=color,
             outline=color,
         )
-        label = labels.get((point.x, point.y))
+        label = " / ".join(
+            name for known, name in labels if point == known
+        )
         if label:
             self.create_text(
                 sx + 10,
@@ -164,7 +184,7 @@ class ProofCanvas(tk.Canvas):
         viewport: Viewport,
         color: str,
         width: float,
-        labels: dict[tuple[float, float], str],
+        labels: list[tuple[Point, str]],
     ) -> None:
         """Render a finite segment between its endpoints."""
         start, end = (viewport.to_canvas(point) for point in segment.points)
