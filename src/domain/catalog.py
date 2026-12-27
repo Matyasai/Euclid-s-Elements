@@ -1,4 +1,12 @@
+from collections.abc import Callable
+
 from .dag import DependencyGraph, ElementNode, NodeKind
+from .propositions import ProofStep, proposition_i_1
+
+
+PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
+    "PROP.I.1": proposition_i_1,
+}
 
 
 def build_elements_graph() -> DependencyGraph:

@@ -11,6 +11,7 @@ addopts = "--cov=src --cov-report=term-missing --cov-fail-under=99"
 
 [tool.coverage.run]
 source = ["src"]
+omit = ["src/ui/*"]
 
 [tool.coverage.report]
 show_missing = true

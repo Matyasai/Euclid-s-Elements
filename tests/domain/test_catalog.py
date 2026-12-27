@@ -1,10 +1,14 @@
 import unittest
 
-from domain.catalog import build_elements_graph
+from domain.catalog import PROPOSITIONS, build_elements_graph
 from domain.dag import NodeKind
+from domain.propositions import proposition_i_1
 
 
 class TestBuildElementsGraph(unittest.TestCase):
+    def test_propositions_catalog_exposes_proposition_i_1(self):
+        self.assertIs(PROPOSITIONS["PROP.I.1"], proposition_i_1)
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
