@@ -29,6 +29,36 @@ PROPOSITION_INPUT_FIELDS: dict[
         ("cx", "C · x", "2"),
         ("cy", "C · y", "1"),
     ),
+    "PROP.I.3": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "4"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "0"),
+        ("cy", "C · y", "2"),
+        ("dx", "D · x", "1.5"),
+        ("dy", "D · y", "2"),
+    ),
+    "PROP.I.4": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "3"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "1"),
+        ("cy", "C · y", "2"),
+        ("dx", "D · x", "6"),
+        ("dy", "D · y", "0"),
+        ("ex", "E · x", "6"),
+        ("ey", "E · y", "3"),
+        ("fx", "F · x", "4"),
+        ("fy", "F · y", "1"),
+    ),
+}
+PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
+    "PROP.I.1": ("A", "B", "C", "D", "G", "L"),
+    "PROP.I.2": ("A", "B", "C", "D", "G", "L"),
+    "PROP.I.3": ("A", "B", "C", "D", "L", "E"),
+    "PROP.I.4": ("A", "B", "C", "D", "E", "F"),
 }
 
 
@@ -325,38 +355,29 @@ class ElementsApp:
             for field in PROPOSITION_INPUT_FIELDS[node.id]
         }
         input_fields = PROPOSITION_INPUT_FIELDS[node.id]
-        for column, field in enumerate(input_fields):
-            key, label = field[0], field[1]
-            ttk.Label(
-                inputs, text=label, style="Muted.TLabel"
-            ).grid(row=0, column=column, sticky="w", padx=(0, 7))
-            ttk.Entry(
-                inputs, textvariable=self.input_vars[key], width=8
-            ).grid(row=1, column=column, sticky="ew", padx=(0, 8))
-            inputs.columnconfigure(column, weight=1)
+        group_count = self._build_point_inputs(inputs, input_fields)
         self.choose_second = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            inputs,
-            text="Choose the other intersection",
-            variable=self.choose_second,
-        ).grid(
-            row=2,
+        controls = ttk.Frame(inputs, style="Card.TFrame")
+        controls.grid(
+            row=1,
             column=0,
-            columnspan=max(len(input_fields) - 1, 1),
-            sticky="w",
+            columnspan=group_count,
+            sticky="ew",
             pady=(8, 0),
         )
+        controls.columnconfigure(0, weight=1)
+        if node.id != "PROP.I.4":
+            ttk.Checkbutton(
+                controls,
+                text="Choose the other intersection",
+                variable=self.choose_second,
+            ).pack(side=tk.LEFT)
         ttk.Button(
-            inputs,
+            controls,
             text="Apply",
             style="Accent.TButton",
             command=self.apply_inputs,
-        ).grid(
-            row=2,
-            column=len(input_fields) - 1,
-            sticky="e",
-            pady=(8, 0),
-        )
+        ).pack(side=tk.RIGHT)
 
         self.input_error_var = tk.StringVar(value="")
         ttk.Label(
@@ -410,6 +431,47 @@ class ElementsApp:
             controls, text="Reset", command=self.reset_steps
         ).pack(side=tk.LEFT)
 
+    def _build_point_inputs(
+        self,
+        parent: ttk.Frame,
+        fields: tuple[tuple[str, str, str], ...],
+    ) -> int:
+        """Group point coordinates into compact, balanced side-by-side panels."""
+        letters = tuple(dict.fromkeys(field[0][0] for field in fields))
+        split_at = (len(letters) + 1) // 2 if len(letters) > 3 else len(letters)
+        groups = [letters[:split_at]]
+        if split_at < len(letters):
+            groups.append(letters[split_at:])
+
+        for column, group_letters in enumerate(groups):
+            heading = "".join(letter.upper() for letter in group_letters)
+            group = ttk.Frame(parent, style="Card.TFrame", padding=(4, 2))
+            group.grid(row=0, column=column, sticky="nsew", padx=(0, 8))
+            parent.columnconfigure(column, weight=1)
+            ttk.Label(
+                group, text=heading, style="Section.TLabel"
+            ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 3))
+            for axis, column_index in (("x", 1), ("y", 2)):
+                ttk.Label(
+                    group, text=axis, style="Muted.TLabel"
+                ).grid(row=1, column=column_index, sticky="w")
+            for row, letter in enumerate(group_letters, start=2):
+                ttk.Label(
+                    group, text=letter.upper(), style="Muted.TLabel"
+                ).grid(row=row, column=0, sticky="w", padx=(0, 5))
+                for axis, column_index in (("x", 1), ("y", 2)):
+                    ttk.Entry(
+                        group,
+                        textvariable=self.input_vars[f"{letter}{axis}"],
+                        width=7,
+                    ).grid(
+                        row=row,
+                        column=column_index,
+                        sticky="ew",
+                        padx=(0, 6),
+                    )
+        return len(groups)
+
     def apply_inputs(self) -> None:
         """Validate point coordinates and rebuild the selected proposition."""
         self._cancel_playback()
@@ -437,10 +499,13 @@ class ElementsApp:
                 Point(values[f"{letter}x"], values[f"{letter}y"])
                 for letter in point_letters
             )
-            self.steps = PROPOSITIONS[node.id](
-                *points,
-                choose_second=self.choose_second.get(),
-            )
+            if node.id == "PROP.I.4":
+                self.steps = PROPOSITIONS[node.id](*points)
+            else:
+                self.steps = PROPOSITIONS[node.id](
+                    *points,
+                    choose_second=self.choose_second.get(),
+                )
         except ValueError as error:
             self._set_input_error(str(error))
             return
@@ -472,7 +537,10 @@ class ElementsApp:
             self.description_var.set("")
             self.justification_var.set("")
         self.proof_canvas.set_proof(
-            self.steps, self.current_step, self.proof_points
+            self.steps,
+            self.current_step,
+            self.proof_points,
+            PROPOSITION_POINT_LABELS[self.selected_node.id],
         )
         self.prev_button.configure(
             state=tk.NORMAL if self.current_step > 1 else tk.DISABLED

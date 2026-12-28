@@ -1,8 +1,21 @@
 import math
 import unittest
 
-from domain.propositions import ProofStep, proposition_i_1, proposition_i_2
-from math_framework.geometry import Circle, Line, Point, Segment, Triangle
+from domain.propositions import (
+    ProofStep,
+    proposition_i_1,
+    proposition_i_2,
+    proposition_i_3,
+    proposition_i_4,
+)
+from math_framework.geometry import (
+    Angle,
+    Circle,
+    Line,
+    Point,
+    Segment,
+    Triangle,
+)
 
 
 class TestPropositionI1(unittest.TestCase):
@@ -129,6 +142,245 @@ class TestPropositionI2(unittest.TestCase):
         for c in (Point(2.0, 0.0), Point(2.0 + 5e-10, 0.0)):
             with self.subTest(c=c), self.assertRaises(ValueError):
                 proposition_i_2(a, b, c)
+
+
+class TestPropositionI3(unittest.TestCase):
+    def assert_cut_off_segment(
+        self,
+        a: Point,
+        b: Point,
+        c: Point,
+        d: Point,
+        *,
+        choose_second: bool = False,
+    ) -> list[ProofStep]:
+        """Check the copied length and that E lies strictly inside AB."""
+        steps = proposition_i_3(
+            a, b, c, d, choose_second=choose_second
+        )
+        self.assertEqual(len(steps), 5)
+        ae = steps[-1].elements[0]
+        self.assertIsInstance(ae, Segment)
+        ab = Segment(a, b)
+        cd = Segment(c, d)
+        self.assertAlmostEqual(ae.length, cd.length)
+
+        point_e = steps[3].elements[0]
+        eb = Segment(point_e, b)
+        self.assertAlmostEqual(ae.length + eb.length, ab.length)
+        self.assertGreater(ae.length, 0.0)
+        self.assertGreater(eb.length, 0.0)
+        return steps
+
+    def test_cuts_off_the_lesser_length_and_returns_ordered_steps(self):
+        a = Point(0.0, 0.0)
+        b = Point(4.0, 0.0)
+        c = Point(0.0, 2.0)
+        d = Point(1.5, 2.0)
+
+        steps = self.assert_cut_off_segment(a, b, c, d)
+
+        self.assertEqual(
+            [step.step_number for step in steps], list(range(1, 6))
+        )
+        self.assertEqual(steps[0].elements, (Segment(a, b), Segment(c, d)))
+        self.assertEqual(steps[1].description,
+                         "Place segment AL equal to CD at point A.")
+        self.assertEqual(steps[1].elements[0], a)
+        self.assertIsInstance(steps[1].elements[1], Segment)
+        self.assertIsInstance(steps[2].elements[0], Circle)
+        self.assertEqual(steps[4].justification, "Def. 15, C.N. 1")
+
+    def test_cuts_off_a_rotated_segment_from_a_diagonal_greater_segment(self):
+        a = Point(1.0, -2.0)
+        b = Point(5.0, 4.0)
+        c = Point(-3.0, 1.0)
+        d = Point(-2.0, 2.0)
+
+        self.assert_cut_off_segment(a, b, c, d)
+
+    def test_handles_target_coinciding_with_first_lesser_endpoint(self):
+        a = Point(0.0, 0.0)
+        b = Point(4.0, 0.0)
+        c = a
+        d = Point(0.0, 1.5)
+
+        self.assert_cut_off_segment(a, b, c, d)
+
+    def test_choose_second_preserves_the_cutoff_point_and_length(self):
+        points = (
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            Point(0.0, 2.0),
+            Point(1.5, 2.0),
+        )
+        first = self.assert_cut_off_segment(*points)
+        second = self.assert_cut_off_segment(*points, choose_second=True)
+
+        self.assertEqual(first[3].elements[0], second[3].elements[0])
+        self.assertAlmostEqual(
+            first[-1].elements[0].length,
+            second[-1].elements[0].length,
+        )
+
+    def test_rejects_zero_or_tolerance_equal_greater_segment(self):
+        for b in (Point(0.0, 0.0), Point(5e-10, 0.0)):
+            with self.subTest(b=b), self.assertRaises(ValueError):
+                proposition_i_3(
+                    Point(0.0, 0.0),
+                    b,
+                    Point(0.0, 2.0),
+                    Point(1.0, 2.0),
+                )
+
+    def test_rejects_zero_or_tolerance_equal_lesser_segment(self):
+        c = Point(0.0, 2.0)
+
+        for d in (c, Point(5e-10, 2.0)):
+            with self.subTest(d=d), self.assertRaises(ValueError):
+                proposition_i_3(
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                    c,
+                    d,
+                )
+
+    def test_rejects_lesser_segment_longer_than_greater(self):
+        with self.assertRaisesRegex(ValueError, "strictly longer"):
+            proposition_i_3(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(0.0, 3.0),
+                Point(3.0, 3.0),
+            )
+
+    def test_rejects_equal_or_tolerance_equal_segment_lengths(self):
+        cases = (
+            (Point(0.0, 2.0), Point(4.0, 2.0)),
+            (Point(0.0, 2.0), Point(4.0 + 5e-10, 2.0)),
+        )
+        for c, d in cases:
+            with self.subTest(c=c, d=d), self.assertRaisesRegex(
+                ValueError, "strictly longer"
+            ):
+                proposition_i_3(
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                    c,
+                    d,
+                )
+
+
+class TestPropositionI4(unittest.TestCase):
+    def assert_superposed(
+        self,
+        vertices: tuple[Point, Point, Point, Point, Point, Point],
+    ) -> list[ProofStep]:
+        """Check the seven proof steps and the resulting superposition."""
+        a, b, c, d, e, f = vertices
+        steps = proposition_i_4(*vertices)
+        self.assertEqual(len(steps), 7)
+        tri_abc = steps[0].elements[0]
+        tri_def = steps[0].elements[1]
+        d_aligned, e_aligned = steps[3].elements[:2]
+        f_aligned = steps[4].elements[0]
+        tri_aligned = steps[6].elements[1]
+
+        assert isinstance(tri_abc, Triangle)
+        assert isinstance(tri_def, Triangle)
+        assert isinstance(d_aligned, Point)
+        assert isinstance(e_aligned, Point)
+        assert isinstance(f_aligned, Point)
+        assert isinstance(tri_aligned, Triangle)
+        self.assertTrue(tri_abc.is_congruent(tri_def))
+        self.assertEqual(d_aligned, a)
+        self.assertEqual(e_aligned, b)
+        self.assertEqual(f_aligned, c)
+        self.assertEqual(tri_aligned.vertices, (a, b, c))
+        self.assertAlmostEqual(
+            Segment(b, c).length,
+            Segment(e_aligned, f_aligned).length,
+        )
+        self.assertAlmostEqual(tri_abc.area, tri_def.area)
+        self.assertEqual(Angle(a, b, c), Angle(d, e, f))
+        self.assertEqual(Angle(a, c, b), Angle(d, f, e))
+        return steps
+
+    def test_superposes_default_rotated_and_translated_sas_triangles(self):
+        steps = self.assert_superposed(
+            (
+                Point(0.0, 0.0),
+                Point(3.0, 0.0),
+                Point(1.0, 2.0),
+                Point(6.0, 0.0),
+                Point(6.0, 3.0),
+                Point(4.0, 1.0),
+            )
+        )
+
+        self.assertIsInstance(steps[2].elements[0], Angle)
+        self.assertIsInstance(steps[2].elements[1], Angle)
+        self.assertIn(
+            "Two straight lines cannot enclose a space",
+            steps[5].justification,
+        )
+
+    def test_superposes_mirrored_sas_triangles(self):
+        self.assert_superposed(
+            (
+                Point(0.0, 0.0),
+                Point(3.0, 0.0),
+                Point(1.0, 2.0),
+                Point(6.0, 0.0),
+                Point(6.0, 3.0),
+                Point(8.0, 1.0),
+            )
+        )
+
+    def test_rejects_degenerate_triangles(self):
+        with self.assertRaises(ValueError):
+            proposition_i_4(
+                Point(0.0, 0.0),
+                Point(3.0, 0.0),
+                Point(1.0, 0.0),
+                Point(6.0, 0.0),
+                Point(6.0, 3.0),
+                Point(4.0, 1.0),
+            )
+
+    def test_rejects_unequal_corresponding_sides(self):
+        vertices = (
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+            Point(6.0, 0.0),
+            Point(6.0, 4.0),
+            Point(4.0, 1.0),
+        )
+        with self.assertRaisesRegex(ValueError, "SAS hypothesis"):
+            proposition_i_4(*vertices)
+
+        vertices = (
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+            Point(6.0, 0.0),
+            Point(6.0, 3.0),
+            Point(4.0, 2.0),
+        )
+        with self.assertRaisesRegex(ValueError, "SAS hypothesis"):
+            proposition_i_4(*vertices)
+
+    def test_rejects_unequal_included_angles(self):
+        with self.assertRaisesRegex(ValueError, "SAS hypothesis"):
+            proposition_i_4(
+                Point(0.0, 0.0),
+                Point(3.0, 0.0),
+                Point(1.0, 2.0),
+                Point(6.0, 0.0),
+                Point(6.0, 3.0),
+                Point(8.0, -1.0),
+            )
 
 
 if __name__ == "__main__":

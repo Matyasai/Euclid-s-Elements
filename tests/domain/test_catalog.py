@@ -2,7 +2,12 @@ import unittest
 
 from domain.catalog import PROPOSITIONS, build_elements_graph
 from domain.dag import NodeKind
-from domain.propositions import proposition_i_1, proposition_i_2
+from domain.propositions import (
+    proposition_i_1,
+    proposition_i_2,
+    proposition_i_3,
+    proposition_i_4,
+)
 from math_framework.geometry import Point
 
 
@@ -54,6 +59,80 @@ class TestBuildElementsGraph(unittest.TestCase):
             10,
         )
 
+    def test_catalog_includes_proposition_i_3(self):
+        graph = build_elements_graph()
+        proposition = graph.get_node("PROP.I.3")
+
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.3")
+        self.assertEqual(
+            proposition.statement,
+            "Given two unequal straight lines, cut off from the greater a "
+            "straight line equal to the less.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.3")),
+            ("DEF.15", "POST.3", "CN.1", "PROP.I.2"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.3"), 3)
+        self.assertIs(PROPOSITIONS["PROP.I.3"], proposition_i_3)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.3"](
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                    Point(0.0, 2.0),
+                    Point(1.5, 2.0),
+                )
+            ),
+            5,
+        )
+
+    def test_catalog_includes_common_notion_four_and_proposition_i_4(self):
+        graph = build_elements_graph()
+        common_notion = graph.get_node("CN.4")
+        proposition = graph.get_node("PROP.I.4")
+
+        self.assertEqual(common_notion.kind, NodeKind.COMMON_NOTION)
+        self.assertEqual(common_notion.title, "C.N. 4")
+        self.assertEqual(
+            common_notion.statement,
+            "Things which coincide with one another are equal to one another.",
+        )
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.4")
+        self.assertEqual(
+            proposition.statement,
+            "If two triangles have two sides equal to two sides respectively, "
+            "and have the angles contained by the equal straight lines equal, "
+            "they also have the base equal to the base, the triangle equal to "
+            "the triangle, and the remaining angles equal to the remaining "
+            "angles respectively.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.4")),
+            ("CN.4",),
+        )
+        self.assertEqual(graph.level_of("PROP.I.4"), 1)
+        layer_one_ids = {
+            node.id for node in graph.layers()[1]
+        }
+        self.assertTrue({"PROP.I.1", "PROP.I.4"} <= layer_one_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.4"], proposition_i_4)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.4"](
+                    Point(0.0, 0.0),
+                    Point(3.0, 0.0),
+                    Point(1.0, 2.0),
+                    Point(6.0, 0.0),
+                    Point(6.0, 3.0),
+                    Point(4.0, 1.0),
+                )
+            ),
+            7,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -71,6 +150,9 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "CN.3",
                 "PROP.I.1",
                 "PROP.I.2",
+                "PROP.I.3",
+                "CN.4",
+                "PROP.I.4",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)

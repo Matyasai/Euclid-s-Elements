@@ -1,17 +1,25 @@
 from collections.abc import Callable
 
 from .dag import DependencyGraph, ElementNode, NodeKind
-from .propositions import ProofStep, proposition_i_1, proposition_i_2
+from .propositions import (
+    ProofStep,
+    proposition_i_1,
+    proposition_i_2,
+    proposition_i_3,
+    proposition_i_4,
+)
 
 
 PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
     "PROP.I.1": proposition_i_1,
     "PROP.I.2": proposition_i_2,
+    "PROP.I.3": proposition_i_3,
+    "PROP.I.4": proposition_i_4,
 }
 
 
 def build_elements_graph() -> DependencyGraph:
-    """Build the initial dependency graph through Proposition I.2."""
+    """Build the initial dependency graph through Proposition I.4."""
     nodes = (
         ElementNode("DEF.15", "Def. 15", NodeKind.DEFINITION, "A circle is a plane figure contained by one line such that all straight lines falling upon it from one point are equal."),
         ElementNode("DEF.20", "Def. 20", NodeKind.DEFINITION, "An equilateral triangle has three equal sides."),
@@ -50,6 +58,31 @@ def build_elements_graph() -> DependencyGraph:
                 "CN.3",
                 "PROP.I.1",
             ),
+        ),
+        ElementNode(
+            "PROP.I.3",
+            "Prop. I.3",
+            NodeKind.PROPOSITION,
+            "Given two unequal straight lines, cut off from the greater a "
+            "straight line equal to the less.",
+            dependencies=("DEF.15", "POST.3", "CN.1", "PROP.I.2"),
+        ),
+        ElementNode(
+            "CN.4",
+            "C.N. 4",
+            NodeKind.COMMON_NOTION,
+            "Things which coincide with one another are equal to one another.",
+        ),
+        ElementNode(
+            "PROP.I.4",
+            "Prop. I.4",
+            NodeKind.PROPOSITION,
+            "If two triangles have two sides equal to two sides respectively, "
+            "and have the angles contained by the equal straight lines equal, "
+            "they also have the base equal to the base, the triangle equal to "
+            "the triangle, and the remaining angles equal to the remaining "
+            "angles respectively.",
+            dependencies=("CN.4",),
         ),
     )
     return DependencyGraph(nodes)

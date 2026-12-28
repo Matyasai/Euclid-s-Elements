@@ -3,9 +3,16 @@
 from dataclasses import dataclass
 
 from domain.propositions import ProofStep
-from math_framework.geometry import Circle, Line, Point, Segment, Triangle
+from math_framework.geometry import (
+    Angle,
+    Circle,
+    Line,
+    Point,
+    Segment,
+    Triangle,
+)
 
-Shape = Point | Segment | Circle | Line | Triangle
+Shape = Point | Segment | Circle | Line | Triangle | Angle
 
 
 @dataclass(frozen=True)
@@ -68,6 +75,8 @@ def _shape_bounds(shapes: list[Shape]) -> tuple[float, float, float, float]:
         elif isinstance(shape, Triangle):
             for point in shape.vertices:
                 add_point(point)
+        elif isinstance(shape, Angle):
+            add_point(shape.vertex)
 
     if not xs:
         return -1.0, -1.0, 1.0, 1.0
@@ -85,7 +94,7 @@ def fit_proof(
         shape
         for step in steps
         for shape in step.elements
-        if isinstance(shape, (Point, Segment, Circle, Triangle, Line))
+        if isinstance(shape, (Point, Segment, Circle, Triangle, Line, Angle))
     ]
     min_x, min_y, max_x, max_y = _shape_bounds(shapes)
     if max_x - min_x < 1e-9:

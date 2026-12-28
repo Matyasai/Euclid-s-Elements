@@ -252,6 +252,67 @@ class TestTriangle(unittest.TestCase):
         self.assertTrue(equilateral.is_equilateral)
         self.assertTrue(equilateral.is_isosceles)
 
+    def test_is_congruent_for_identical_translated_rotated_and_reflected(self):
+        triangle = Triangle(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+        )
+        translated = Triangle(
+            Point(5.0, -3.0),
+            Point(8.0, -3.0),
+            Point(6.0, -1.0),
+        )
+        rotated = Triangle(
+            Point(2.0, 4.0),
+            Point(2.0, 7.0),
+            Point(0.0, 5.0),
+        )
+        reflected = Triangle(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, -2.0),
+        )
+
+        for other in (triangle, translated, rotated, reflected):
+            with self.subTest(other=other.vertices):
+                self.assertTrue(triangle.is_congruent(other))
+
+    def test_is_congruent_ignores_vertex_order_and_rejects_different_sides(self):
+        triangle = Triangle(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+        )
+        reordered = Triangle(
+            Point(1.0, 2.0),
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+        )
+        different = Triangle(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 3.0),
+        )
+
+        self.assertTrue(triangle.is_congruent(reordered))
+        self.assertFalse(triangle.is_congruent(different))
+
+    def test_is_congruent_supports_small_scale_triangles(self):
+        scale = 1e-5
+        triangle = Triangle(
+            Point(0.0, 0.0),
+            Point(3.0 * scale, 0.0),
+            Point(scale, 2.0 * scale),
+        )
+        translated = Triangle(
+            Point(5.0, -3.0),
+            Point(5.0 + 3.0 * scale, -3.0),
+            Point(5.0 + scale, -3.0 + 2.0 * scale),
+        )
+
+        self.assertTrue(triangle.is_congruent(translated))
+
     def test_equality_ignores_vertex_order(self):
         first = Triangle(Point(0.0, 0.0), Point(3.0, 0.0), Point(0.0, 4.0))
         reordered = Triangle(Point(0.0, 4.0), Point(0.0, 0.0), Point(3.0, 0.0))

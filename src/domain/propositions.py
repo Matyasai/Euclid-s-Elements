@@ -1,7 +1,15 @@
 from dataclasses import dataclass
 
-from math_framework.geometry import Circle, Line, Point, Segment, Triangle
+from math_framework.geometry import (
+    Angle,
+    Circle,
+    Line,
+    Point,
+    Segment,
+    Triangle,
+)
 from math_framework.intersections import intersect_circles, intersect_line_circle
+from math_framework.tolerance import is_close
 
 from .postulates import postulate_1, postulate_2, postulate_3
 
@@ -13,7 +21,9 @@ class ProofStep:
     step_number: int
     description: str
     justification: str
-    elements: tuple[Point | Segment | Circle | Line | Triangle, ...]
+    elements: tuple[
+        Point | Segment | Circle | Line | Triangle | Angle, ...
+    ]
 
 
 def proposition_i_1(
@@ -154,5 +164,204 @@ def proposition_i_2(
             "subtracting equals gives AL = BC.",
             "Postulate 1, Def. 15, Def. 20, C.N. 3, C.N. 1",
             (al,),
+        ),
+    ]
+
+
+def proposition_i_3(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    *,
+    choose_second: bool = False,
+) -> list[ProofStep]:
+    """Cut a segment equal to CD from the greater segment AB at A.
+
+    The construction rejects equal or reversed lengths and reuses Proposition
+    I.2 to place the lesser segment before intersecting it with AB.
+    """
+    ab = postulate_1(a, b)
+    cd = postulate_1(c, d)
+    if ab.length < cd.length or is_close(ab.length, cd.length):
+        raise ValueError("Segment AB must be strictly longer than segment CD.")
+
+    seg_start, seg_end = (d, c) if a == c else (c, d)
+    i2_steps = proposition_i_2(
+        a,
+        seg_start,
+        seg_end,
+        choose_second=choose_second,
+    )
+    al = i2_steps[-1].elements[0]
+    assert isinstance(al, Segment)
+    circle_a = postulate_3(a, al.length)
+    line_ab = postulate_2(ab)
+    intersections = intersect_line_circle(line_ab, circle_a)
+    e = max(
+        intersections,
+        key=lambda point: (
+            (point.x - a.x) * (b.x - a.x)
+            + (point.y - a.y) * (b.y - a.y)
+        ),
+    )
+    ae = postulate_1(a, e)
+
+    return [
+        ProofStep(
+            1,
+            "Given greater segment AB and lesser segment CD.",
+            "Given",
+            (ab, cd),
+        ),
+        ProofStep(
+            2,
+            "Place segment AL equal to CD at point A.",
+            "Proposition I.2",
+            (a, al),
+        ),
+        ProofStep(
+            3,
+            "Draw a circle centered at A with radius AL.",
+            "Postulate 3",
+            (circle_a,),
+        ),
+        ProofStep(
+            4,
+            "Mark intersection point E where the circle cuts segment AB.",
+            "Line-circle intersection (implicit in Euclid)",
+            (e,),
+        ),
+        ProofStep(
+            5,
+            "Draw cut-off segment AE. Since AE = AL (radii of circle A) "
+            "and AL = CD (Proposition I.2), AE = CD.",
+            "Def. 15, C.N. 1",
+            (ae,),
+        ),
+    ]
+
+
+def _superpose_triangle(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    e: Point,
+    f: Point,
+    ab_length: float,
+    de_length: float,
+) -> tuple[Point, Point, Point]:
+    """Map DEF onto ABC, reflecting across AB when orientations differ."""
+    ux = (b.x - a.x) / ab_length
+    uy = (b.y - a.y) / ab_length
+    nx, ny = -uy, ux
+    px = (e.x - d.x) / de_length
+    py = (e.y - d.y) / de_length
+    qx, qy = -py, px
+    c_side = (c.x - a.x) * nx + (c.y - a.y) * ny
+    f_side = (f.x - d.x) * qx + (f.y - d.y) * qy
+    sign = -1.0 if c_side * f_side < 0.0 else 1.0
+
+    def align(point: Point) -> Point:
+        """Transform a source point into the corresponding target frame."""
+        dx, dy = point.x - d.x, point.y - d.y
+        along = dx * px + dy * py
+        perpendicular = dx * qx + dy * qy
+        return Point(
+            a.x + along * ux + sign * perpendicular * nx,
+            a.y + along * uy + sign * perpendicular * ny,
+        )
+
+    return align(d), align(e), align(f)
+
+
+def proposition_i_4(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    e: Point,
+    f: Point,
+) -> list[ProofStep]:
+    """Prove triangle congruence from two sides and their included angle."""
+    tri_abc = Triangle(a, b, c)
+    tri_def = Triangle(d, e, f)
+    ab = Segment(a, b)
+    ac = Segment(a, c)
+    bc = Segment(b, c)
+    de = Segment(d, e)
+    df = Segment(d, f)
+    ef = Segment(e, f)
+    angle_a = Angle(b, a, c)
+    angle_d = Angle(e, d, f)
+
+    if not (
+        is_close(ab.length, de.length)
+        and is_close(ac.length, df.length)
+        and angle_a == angle_d
+    ):
+        raise ValueError(
+            "Triangles do not satisfy the SAS hypothesis "
+            "(AB = DE, AC = DF, angle BAC = angle EDF)."
+        )
+
+    d_aligned, e_aligned, f_aligned = _superpose_triangle(
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        ab.length,
+        de.length,
+    )
+    tri_aligned = Triangle(d_aligned, e_aligned, f_aligned)
+    aligned_de = Segment(d_aligned, e_aligned)
+    aligned_df = Segment(d_aligned, f_aligned)
+    aligned_ef = Segment(e_aligned, f_aligned)
+
+    return [
+        ProofStep(1, "Given triangles ABC and DEF.", "Given", (tri_abc, tri_def)),
+        ProofStep(
+            2,
+            "Corresponding sides AB = DE and AC = DF.",
+            "Given",
+            (ab, de, ac, df),
+        ),
+        ProofStep(
+            3,
+            "Included angles BAC and EDF are equal.",
+            "Given",
+            (angle_a, angle_d),
+        ),
+        ProofStep(
+            4,
+            "Superpose D onto A and align DE along AB; since DE = AB, "
+            "E coincides with B.",
+            "Superposition, C.N. 4",
+            (d_aligned, e_aligned, aligned_de),
+        ),
+        ProofStep(
+            5,
+            "Since ∠EDF = ∠BAC and DF = AC, ray DF falls along AC and "
+            "F coincides with C.",
+            "Superposition, C.N. 4",
+            (f_aligned, aligned_df),
+        ),
+        ProofStep(
+            6,
+            "Since E coincides with B and F coincides with C, base EF "
+            "coincides with BC.",
+            "Two straight lines cannot enclose a space, C.N. 4",
+            (aligned_ef,),
+        ),
+        ProofStep(
+            7,
+            "Triangle DEF coincides completely with ABC, so BC = EF, "
+            "angle ABC equals angle DEF, angle ACB equals angle DFE, "
+            "and the areas are equal.",
+            "C.N. 4",
+            (tri_abc, tri_aligned, bc, ef),
         ),
     ]

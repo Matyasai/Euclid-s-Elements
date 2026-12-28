@@ -1,9 +1,10 @@
 """Responsive proof-step geometry renderer."""
 
+import math
 import tkinter as tk
 
 from domain.propositions import ProofStep
-from math_framework.geometry import Circle, Line, Point, Segment, Triangle
+from math_framework.geometry import Angle, Circle, Line, Point, Segment, Triangle
 
 from .viewport import Viewport, fit_proof
 
@@ -25,6 +26,7 @@ class ProofCanvas(tk.Canvas):
         self.steps: list[ProofStep] = []
         self.current_step = 0
         self.named_points: tuple[Point, ...] = ()
+        self.point_labels = POINT_LABELS
         self.bind("<Configure>", self._on_configure)
 
     def set_proof(
@@ -32,11 +34,13 @@ class ProofCanvas(tk.Canvas):
         steps: list[ProofStep],
         current_step: int = 0,
         named_points: tuple[Point, ...] = (),
+        point_labels: tuple[str, ...] = POINT_LABELS,
     ) -> None:
         """Replace the rendered proof and redraw through the requested step."""
         self.steps = steps
         self.current_step = min(max(current_step, 0), len(steps))
         self.named_points = named_points
+        self.point_labels = point_labels
         self.redraw()
 
     def set_step(self, current_step: int) -> None:
@@ -56,26 +60,37 @@ class ProofCanvas(tk.Canvas):
             return
         visible_steps = self.steps[: self.current_step]
         viewport = fit_proof(self.steps, width, height)
-        point_labels = self._point_labels(visible_steps, self.named_points)
+        point_labels = self._point_labels(
+            visible_steps, self.named_points, self.point_labels
+        )
         for index, step in enumerate(visible_steps, start=1):
             current = index == self.current_step
             color = "#2563EB" if current else "#A9B6C8"
             width_px = 2.7 if current else 1.3
+            highlighted_triangle_drawn = False
             for shape in step.elements:
-                self._draw_shape(
-                    shape, viewport, color, width_px, point_labels
+                dashed = (
+                    current
+                    and isinstance(shape, Triangle)
+                    and highlighted_triangle_drawn
                 )
+                self._draw_shape(
+                    shape, viewport, color, width_px, point_labels, dashed
+                )
+                if current and isinstance(shape, Triangle):
+                    highlighted_triangle_drawn = True
 
     @staticmethod
     def _point_labels(
         steps: list[ProofStep],
         named_points: tuple[Point, ...] = (),
+        label_names: tuple[str, ...] = POINT_LABELS,
     ) -> list[tuple[Point, str]]:
         """Use given point names, then label constructed points in order."""
         labels = [
-            (point, POINT_LABELS[index])
+            (point, label_names[index])
             for index, point in enumerate(named_points)
-            if index < len(POINT_LABELS)
+            if index < len(label_names)
         ]
         for step in steps:
             for shape in step.elements:
@@ -92,8 +107,8 @@ class ProofCanvas(tk.Canvas):
                     if not any(point == known for known, _ in labels):
                         index = len(labels)
                         label = (
-                            POINT_LABELS[index]
-                            if index < len(POINT_LABELS)
+                            label_names[index]
+                            if index < len(label_names)
                             else f"P{index + 1}"
                         )
                         labels.append((point, label))
@@ -101,11 +116,12 @@ class ProofCanvas(tk.Canvas):
 
     def _draw_shape(
         self,
-        shape: Point | Segment | Circle | Line | Triangle,
+        shape: Point | Segment | Circle | Line | Triangle | Angle,
         viewport: Viewport,
         color: str,
         width: float,
         labels: list[tuple[Point, str]],
+        dashed: bool = False,
     ) -> None:
         """Draw one supported geometry value in canvas coordinates."""
         if isinstance(shape, Point):
@@ -133,9 +149,12 @@ class ProofCanvas(tk.Canvas):
                 fill="",
                 outline=color,
                 width=width,
+                dash=(5, 3) if dashed else None,
             )
             for point in shape.vertices:
                 self._draw_point(point, viewport, color, labels)
+        elif isinstance(shape, Angle):
+            self._draw_angle(shape, viewport, color, width)
         elif isinstance(shape, Line):
             clipped = self._clip_line(shape, viewport)
             if clipped is not None:
@@ -146,6 +165,49 @@ class ProofCanvas(tk.Canvas):
                     fill=color,
                     width=width,
                 )
+
+    def _draw_angle(
+        self,
+        angle: Angle,
+        viewport: Viewport,
+        color: str,
+        width: float,
+    ) -> None:
+        """Draw the minor included-angle arc around its vertex."""
+        vertex_x, vertex_y = viewport.to_canvas(angle.vertex)
+        radius = min(
+            angle.vertex.distance_to(angle.p1),
+            angle.vertex.distance_to(angle.p2),
+        ) * viewport.scale * 0.28
+        angle_1 = math.degrees(
+            math.atan2(
+                angle.p1.y - angle.vertex.y,
+                angle.p1.x - angle.vertex.x,
+            )
+        )
+        angle_2 = math.degrees(
+            math.atan2(
+                angle.p2.y - angle.vertex.y,
+                angle.p2.x - angle.vertex.x,
+            )
+        )
+        difference = (angle_2 - angle_1) % 360
+        start, extent = (
+            (angle_2, 360 - difference)
+            if difference > 180
+            else (angle_1, difference)
+        )
+        self.create_arc(
+            vertex_x - radius,
+            vertex_y - radius,
+            vertex_x + radius,
+            vertex_y + radius,
+            start=start,
+            extent=extent,
+            style=tk.ARC,
+            outline=color,
+            width=width,
+        )
 
     def _draw_point(
         self,

@@ -330,6 +330,15 @@ class Triangle:
         a, b, c = (side.length for side in self.sides)
         return is_close(a, b) or is_close(b, c) or is_close(a, c)
 
+    def is_congruent(self, other: 'Triangle') -> bool:
+        """Compare side lengths independent of position and vertex ordering."""
+        self_sides = sorted(side.length for side in self.sides)
+        other_sides = sorted(side.length for side in other.sides)
+        return all(
+            is_close(first, second)
+            for first, second in zip(self_sides, other_sides)
+        )
+
     def __eq__(self, value: object) -> bool:
         """Return True if both triangles share the same vertices in any order."""
         if not isinstance(value, Triangle):
