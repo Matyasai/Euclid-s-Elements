@@ -667,3 +667,118 @@ def proposition_i_7(a: Point, b: Point, c: Point) -> list[ProofStep]:
             (ab, ac, bc, c),
         ),
     ]
+
+
+def proposition_i_8(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    e: Point,
+    f: Point,
+) -> list[ProofStep]:
+    """Prove triangle congruence from three corresponding equal sides."""
+    tri_abc = Triangle(a, b, c)
+    tri_def = Triangle(d, e, f)
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    bc = postulate_1(b, c)
+    de = postulate_1(d, e)
+    df = postulate_1(d, f)
+    ef = postulate_1(e, f)
+    if not (
+        is_close(ab.length, de.length)
+        and is_close(ac.length, df.length)
+        and is_close(bc.length, ef.length)
+    ):
+        raise ValueError("Triangles do not satisfy the SSS hypothesis.")
+
+    d_aligned, e_aligned, f_aligned = _superpose_triangle(
+        b,
+        c,
+        a,
+        e,
+        f,
+        d,
+        bc.length,
+        ef.length,
+    )
+    tri_aligned = Triangle(d_aligned, e_aligned, f_aligned)
+    ef_aligned = postulate_1(e_aligned, f_aligned)
+    de_aligned = postulate_1(d_aligned, e_aligned)
+    df_aligned = postulate_1(d_aligned, f_aligned)
+
+    g = Point(
+        a.x + 0.08 * (c.x - b.x),
+        a.y + 0.08 * (c.y - b.y),
+    )
+    bg = postulate_1(b, g)
+    cg = postulate_1(c, g)
+
+    angle_a = Angle(b, a, c)
+    angle_d = Angle(e, d, f)
+    angle_b = Angle(a, b, c)
+    angle_e = Angle(d, e, f)
+    angle_c = Angle(a, c, b)
+    angle_f = Angle(d, f, e)
+
+    return [
+        ProofStep(
+            1,
+            "Given triangles ABC and DEF with equal corresponding sides "
+            "AB = DE, AC = DF, and BC = EF.",
+            "Given",
+            (tri_abc, tri_def),
+        ),
+        ProofStep(
+            2,
+            "Highlight the three equal side pairs: AB = DE, AC = DF, and "
+            "base BC = EF.",
+            "Given",
+            (ab, de, ac, df, bc, ef),
+        ),
+        ProofStep(
+            3,
+            "Superpose E onto B and align base EF along BC (flipping across "
+            "BC if oppositely oriented); since EF = BC, F coincides with C.",
+            "Superposition, Common Notion 4",
+            (d_aligned, e_aligned, ef_aligned),
+        ),
+        ProofStep(
+            4,
+            "Assume for contradiction that vertex D does not fall on A, "
+            "landing instead at a distinct point G on the same side of BC "
+            "with BG = BA and CG = CA.",
+            "Assumption (Reductio ad absurdum)",
+            (g, bg, cg),
+        ),
+        ProofStep(
+            5,
+            "Contradiction: two distinct points A and G cannot lie on the "
+            "same side of BC with BG = BA and CG = CA.",
+            "Proposition I.7",
+            (a, g, ab, ac, bg, cg, bc),
+        ),
+        ProofStep(
+            6,
+            "Reject the assumption: D coincides with A, so sides DE and DF "
+            "coincide with AB and AC respectively.",
+            "Superposition, Common Notion 4",
+            (d_aligned, de_aligned, df_aligned),
+        ),
+        ProofStep(
+            7,
+            "Since the equal sides coincide, the angles contained by them "
+            "coincide as well: angle BAC = angle EDF (and similarly "
+            "angle ABC = angle DEF, angle ACB = angle DFE).",
+            "Common Notion 4",
+            (angle_a, angle_d, angle_b, angle_e, angle_c, angle_f),
+        ),
+        ProofStep(
+            8,
+            "Triangle DEF coincides completely with triangle ABC; therefore "
+            "the two triangles are congruent.",
+            "Conclusion",
+            (tri_abc, tri_aligned),
+        ),
+    ]

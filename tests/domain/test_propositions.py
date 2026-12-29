@@ -10,6 +10,7 @@ from domain.propositions import (
     proposition_i_5,
     proposition_i_6,
     proposition_i_7,
+    proposition_i_8,
 )
 from math_framework.geometry import (
     Angle,
@@ -641,6 +642,67 @@ class TestPropositionI7(unittest.TestCase):
                 Point(0.0, 0.0),
                 Point(1.0, 0.0),
                 Point(2.0, 0.0),
+            )
+
+
+class TestPropositionI8(unittest.TestCase):
+    def test_returns_the_requested_eight_step_sss_proof(self):
+        steps = proposition_i_8(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+            Point(6.0, 0.0),
+            Point(9.0, 0.0),
+            Point(7.0, 2.0),
+        )
+
+        self.assertEqual(len(steps), 8)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 9)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Given")
+        self.assertEqual(
+            steps[2].justification,
+            "Superposition, Common Notion 4",
+        )
+        self.assertEqual(
+            steps[3].justification,
+            "Assumption (Reductio ad absurdum)",
+        )
+        self.assertEqual(steps[4].justification, "Proposition I.7")
+        self.assertEqual(
+            steps[5].justification,
+            "Superposition, Common Notion 4",
+        )
+        self.assertEqual(steps[6].justification, "Common Notion 4")
+        self.assertEqual(steps[7].justification, "Conclusion")
+
+        e_aligned, f_aligned, ef_aligned = steps[2].elements
+        self.assertIsInstance(e_aligned, Point)
+        self.assertIsInstance(f_aligned, Point)
+        self.assertIsInstance(ef_aligned, Segment)
+        self.assertAlmostEqual(e_aligned.x, 3.0)
+        self.assertAlmostEqual(f_aligned.x, 1.0)
+        self.assertEqual(
+            steps[5].elements,
+            (
+                steps[5].elements[0],
+                steps[5].elements[1],
+                steps[5].elements[2],
+            ),
+        )
+        self.assertTrue(steps[7].elements[0].is_congruent(
+            steps[7].elements[1]
+        ))
+
+    def test_rejects_non_sss_triangles(self):
+        with self.assertRaisesRegex(ValueError, "SSS hypothesis"):
+            proposition_i_8(
+                Point(0.0, 0.0),
+                Point(3.0, 0.0),
+                Point(1.0, 2.0),
+                Point(6.0, 0.0),
+                Point(9.0, 0.0),
+                Point(7.0, 1.0),
             )
 
 if __name__ == "__main__":

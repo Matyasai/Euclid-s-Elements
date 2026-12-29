@@ -10,6 +10,7 @@ from domain.propositions import (
     proposition_i_5,
     proposition_i_6,
     proposition_i_7,
+    proposition_i_8,
 )
 from math_framework.geometry import Point
 
@@ -233,6 +234,40 @@ class TestBuildElementsGraph(unittest.TestCase):
             9,
         )
 
+    def test_catalog_includes_proposition_i_8(self):
+        graph = build_elements_graph()
+        proposition = graph.get_node("PROP.I.8")
+
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.8")
+        self.assertEqual(
+            proposition.statement,
+            "If two triangles have the two sides equal to two sides "
+            "respectively and also have the base equal to the base, they "
+            "have the same angles contained by the equal straight lines.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.8")),
+            ("CN.4", "PROP.I.7"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.8"), 6)
+        layer_six_ids = {node.id for node in graph.layers()[6]}
+        self.assertIn("PROP.I.8", layer_six_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.8"], proposition_i_8)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.8"](
+                    Point(0.0, 0.0),
+                    Point(3.0, 0.0),
+                    Point(1.0, 2.0),
+                    Point(6.0, 0.0),
+                    Point(9.0, 0.0),
+                    Point(7.0, 2.0),
+                )
+            ),
+            8,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -257,6 +292,7 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "CN.5",
                 "PROP.I.6",
                 "PROP.I.7",
+                "PROP.I.8",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)
