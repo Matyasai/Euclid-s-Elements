@@ -576,3 +576,94 @@ def proposition_i_6(a: Point, b: Point, c: Point) -> list[ProofStep]:
             (triangle_abc, ab, ac),
         ),
     ]
+
+
+def proposition_i_7(a: Point, b: Point, c: Point) -> list[ProofStep]:
+    """Show schematically that two circles meet on only one side of their centers."""
+    triangle_abc = Triangle(a, b, c)
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    bc = postulate_1(b, c)
+
+    d = Point(
+        c.x + 0.35 * (b.x - a.x) - 0.12 * (c.x - a.x),
+        c.y + 0.35 * (b.y - a.y) - 0.12 * (c.y - a.y),
+    )
+    ad = postulate_1(a, d)
+    bd = postulate_1(b, d)
+    cd = postulate_1(c, d)
+    triangle_acd = Triangle(a, c, d)
+    triangle_bcd = Triangle(b, c, d)
+    angle_acd = Angle(a, c, d)
+    angle_adc = Angle(a, d, c)
+    angle_dcb = Angle(d, c, b)
+    angle_cdb = Angle(c, d, b)
+
+    return [
+        ProofStep(
+            1,
+            "Given segment AB and point C with segments AC and BC forming "
+            "triangle ABC.",
+            "Given",
+            (ab, ac, bc, c),
+        ),
+        ProofStep(
+            2,
+            "Assume for contradiction that a distinct point D exists on the "
+            "same side of AB such that AD = AC and BD = BC (the case where D "
+            "lies inside triangle ABC follows analogously using the angles "
+            "under the base from Proposition I.5).",
+            "Assumption (Reductio ad absurdum)",
+            (d, ad, bd),
+        ),
+        ProofStep(
+            3,
+            "Draw segment CD.",
+            "Postulate 1",
+            (cd,),
+        ),
+        ProofStep(
+            4,
+            "Under the assumption AC = AD, triangle ACD is isosceles, so "
+            "base angles angle ACD and angle ADC are equal.",
+            "Proposition I.5 (hypothetical)",
+            (triangle_acd, ac, ad, angle_acd, angle_adc),
+        ),
+        ProofStep(
+            5,
+            "Since ray CB lies between CA and CD, angle ACD contains "
+            "angle DCB, so angle ACD is greater than angle DCB.",
+            "Common Notion 5",
+            (angle_acd, angle_dcb),
+        ),
+        ProofStep(
+            6,
+            "Since ray DA lies between DC and DB, angle CDB contains "
+            "angle ADC, so angle CDB is greater than angle ADC; combining "
+            "this with angle ADC = angle ACD > angle DCB gives "
+            "angle CDB > angle DCB.",
+            "Common Notion 5",
+            (angle_cdb, angle_adc, angle_dcb),
+        ),
+        ProofStep(
+            7,
+            "Under the assumption BC = BD, triangle BCD is isosceles, so "
+            "base angles angle CDB and angle DCB are equal.",
+            "Proposition I.5 (hypothetical)",
+            (triangle_bcd, bc, bd, angle_cdb, angle_dcb),
+        ),
+        ProofStep(
+            8,
+            "Contradiction: angle CDB cannot be both strictly greater than "
+            "and equal to angle DCB.",
+            "Contradiction",
+            (angle_cdb, angle_dcb),
+        ),
+        ProofStep(
+            9,
+            "Reject the assumption; no distinct point D on the same side of "
+            "AB can satisfy AD = AC and BD = BC.",
+            "Conclusion",
+            (ab, ac, bc, c),
+        ),
+    ]

@@ -9,6 +9,7 @@ from domain.propositions import (
     proposition_i_4,
     proposition_i_5,
     proposition_i_6,
+    proposition_i_7,
 )
 from math_framework.geometry import (
     Angle,
@@ -577,6 +578,69 @@ class TestPropositionI6(unittest.TestCase):
                 Point(0.0, 3.0),
                 Point(-2.0, 0.0),
                 Point(1.0, 0.0),
+            )
+
+
+class TestPropositionI7(unittest.TestCase):
+    def test_returns_the_requested_nine_step_contradiction(self):
+        a = Point(0.0, 0.0)
+        b = Point(4.0, 0.0)
+        c = Point(1.5, 2.5)
+
+        steps = proposition_i_7(a, b, c)
+
+        self.assertEqual(len(steps), 9)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 10)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(
+            steps[1].justification,
+            "Assumption (Reductio ad absurdum)",
+        )
+        self.assertEqual(steps[2].justification, "Postulate 1")
+        self.assertEqual(
+            steps[3].justification,
+            "Proposition I.5 (hypothetical)",
+        )
+        self.assertEqual(steps[4].justification, "Common Notion 5")
+        self.assertEqual(steps[5].justification, "Common Notion 5")
+        self.assertEqual(
+            steps[6].justification,
+            "Proposition I.5 (hypothetical)",
+        )
+        self.assertEqual(steps[7].justification, "Contradiction")
+        self.assertEqual(steps[8].justification, "Conclusion")
+
+        d, ad, bd = steps[1].elements
+        self.assertIsInstance(d, Point)
+        self.assertIsInstance(ad, Segment)
+        self.assertIsInstance(bd, Segment)
+        self.assertAlmostEqual(d.x, 2.72)
+        self.assertAlmostEqual(d.y, 2.2)
+        self.assertEqual(steps[2].elements, (Segment(c, d),))
+        self.assertEqual(steps[8].elements, (Segment(a, b), Segment(a, c), Segment(b, c), c))
+
+        tri_acd, ac, ad_again, angle_acd, angle_adc = steps[3].elements
+        self.assertIsInstance(tri_acd, Triangle)
+        self.assertIsInstance(ac, Segment)
+        self.assertIsInstance(ad_again, Segment)
+        self.assertIsInstance(angle_acd, Angle)
+        self.assertIsInstance(angle_adc, Angle)
+        self.assertGreater(angle_acd.measure, steps[4].elements[1].measure)
+        self.assertGreater(
+            steps[5].elements[0].measure,
+            steps[5].elements[2].measure,
+        )
+        self.assertGreater(
+            steps[5].elements[0].measure,
+            angle_adc.measure,
+        )
+
+    def test_rejects_degenerate_triangle(self):
+        with self.assertRaises(ValueError):
+            proposition_i_7(
+                Point(0.0, 0.0),
+                Point(1.0, 0.0),
+                Point(2.0, 0.0),
             )
 
 if __name__ == "__main__":
