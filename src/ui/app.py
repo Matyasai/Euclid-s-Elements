@@ -53,12 +53,30 @@ PROPOSITION_INPUT_FIELDS: dict[
         ("fx", "F · x", "4"),
         ("fy", "F · y", "1"),
     ),
+    "PROP.I.5": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "3"),
+        ("bx", "B · x", "-2"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "2"),
+        ("cy", "C · y", "0"),
+    ),
+    "PROP.I.6": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "3"),
+        ("bx", "B · x", "-2"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "2"),
+        ("cy", "C · y", "0"),
+    ),
 }
 PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.1": ("A", "B", "C", "D", "G", "L"),
     "PROP.I.2": ("A", "B", "C", "D", "G", "L"),
     "PROP.I.3": ("A", "B", "C", "D", "L", "E"),
     "PROP.I.4": ("A", "B", "C", "D", "E", "F"),
+    "PROP.I.5": ("A", "B", "C", "F", "G"),
+    "PROP.I.6": ("A", "B", "C", "D"),
 }
 
 
@@ -366,7 +384,7 @@ class ElementsApp:
             pady=(8, 0),
         )
         controls.columnconfigure(0, weight=1)
-        if node.id != "PROP.I.4":
+        if node.id not in {"PROP.I.4", "PROP.I.5", "PROP.I.6"}:
             ttk.Checkbutton(
                 controls,
                 text="Choose the other intersection",
@@ -499,7 +517,7 @@ class ElementsApp:
                 Point(values[f"{letter}x"], values[f"{letter}y"])
                 for letter in point_letters
             )
-            if node.id == "PROP.I.4":
+            if node.id in {"PROP.I.4", "PROP.I.5", "PROP.I.6"}:
                 self.steps = PROPOSITIONS[node.id](*points)
             else:
                 self.steps = PROPOSITIONS[node.id](

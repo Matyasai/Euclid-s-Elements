@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 from math_framework.geometry import (
@@ -363,5 +364,215 @@ def proposition_i_4(
             "and the areas are equal.",
             "C.N. 4",
             (tri_abc, tri_aligned, bc, ef),
+        ),
+    ]
+
+
+def proposition_i_5(
+    a: Point,
+    b: Point,
+    c: Point,
+    *,
+    extension: float | None = None,
+) -> list[ProofStep]:
+    """Build the produced legs and return eight ordered proof steps.
+
+    The triangle must be nondegenerate with AB = AC, and the extension must be
+    finite and positive.
+    """
+    triangle_abc = Triangle(a, b, c)
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    if not is_close(ab.length, ac.length):
+        raise ValueError("Segments AB and AC must be equal.")
+
+    extension_length = ab.length * 0.5 if extension is None else extension
+    if not math.isfinite(extension_length) or extension_length <= 0.0:
+        raise ValueError("The extension length must be finite and positive.")
+
+    line_ab = postulate_2(ab)
+    circle_b = postulate_3(b, extension_length)
+    points_on_ab = intersect_line_circle(line_ab, circle_b)
+    f = max(
+        points_on_ab,
+        key=lambda point: (point.x - b.x) * (b.x - a.x)
+        + (point.y - b.y) * (b.y - a.y),
+    )
+    af = postulate_1(a, f)
+    bf = postulate_1(b, f)
+
+    line_ac = postulate_2(ac)
+    circle_c = postulate_3(c, af.length)
+    points_on_ac = intersect_line_circle(line_ac, circle_c)
+    helper_point = max(
+        points_on_ac,
+        key=lambda point: (point.x - c.x) * (c.x - a.x)
+        + (point.y - c.y) * (c.y - a.y),
+    )
+    i3_steps = proposition_i_3(a, helper_point, a, f)
+    g_element = i3_steps[3].elements[0]
+    assert isinstance(g_element, Point)
+    g = g_element
+    ag = postulate_1(a, g)
+    cg = postulate_1(c, g)
+
+    fc = postulate_1(f, c)
+    gb = postulate_1(g, b)
+    triangle_afc = Triangle(a, f, c)
+    triangle_agb = Triangle(a, g, b)
+    proposition_i_4(a, f, c, a, g, b)
+
+    triangle_bfc = Triangle(b, f, c)
+    triangle_cgb = Triangle(c, g, b)
+    proposition_i_4(f, b, c, g, c, b)
+    angle_fbc = Angle(f, b, c)
+    angle_gcb = Angle(g, c, b)
+    angle_bcf = Angle(b, c, f)
+    angle_cbg = Angle(c, b, g)
+    angle_abc = Angle(a, b, c)
+    angle_acb = Angle(a, c, b)
+
+    return [
+        ProofStep(
+            1,
+            "Given isosceles triangle ABC with AB = AC.",
+            "Given",
+            (triangle_abc, ab, ac),
+        ),
+        ProofStep(
+            2,
+            "Produce AB past B to F.",
+            "Postulate 2",
+            (f, af, bf),
+        ),
+        ProofStep(
+            3,
+            "Produce AC past C to G so that AG = AF.",
+            "Postulate 2, Proposition I.3",
+            (g, ag, cg),
+        ),
+        ProofStep(
+            4,
+            "Join FC and GB.",
+            "Postulate 1",
+            (fc, gb),
+        ),
+        ProofStep(
+            5,
+            "Triangles AFC and AGB are equal by SAS, so FC = GB and "
+            "angles AFC = AGB and ACF = ABG.",
+            "Proposition I.4",
+            (
+                triangle_afc,
+                triangle_agb,
+                fc,
+                gb,
+                Angle(a, f, c),
+                Angle(a, g, b),
+                Angle(a, c, f),
+                Angle(a, b, g),
+            ),
+        ),
+        ProofStep(
+            6,
+            "Since AF = AG and AB = AC, the remainders BF and CG are equal.",
+            "C.N. 3",
+            (bf, cg),
+        ),
+        ProofStep(
+            7,
+            "Triangles BFC and CGB are equal by SAS, so angles FBC = GCB "
+            "and BCF = CBG.",
+            "Proposition I.4",
+            (
+                triangle_bfc,
+                triangle_cgb,
+                angle_fbc,
+                angle_gcb,
+                angle_bcf,
+                angle_cbg,
+            ),
+        ),
+        ProofStep(
+            8,
+            "Subtracting equal angles from equal angles gives equal base "
+            "angles ABC and ACB.",
+            "C.N. 3",
+            (angle_abc, angle_acb),
+        ),
+    ]
+
+
+def proposition_i_6(a: Point, b: Point, c: Point) -> list[ProofStep]:
+    """Show by reductio that equal base angles imply equal opposite sides."""
+    triangle_abc = Triangle(a, b, c)
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    bc = postulate_1(b, c)
+    angle_b = Angle(a, b, c)
+    angle_c = Angle(a, c, b)
+    if not angle_b == angle_c:
+        raise ValueError("Angles ABC and ACB must be equal.")
+
+    d = Point(
+        b.x + 0.65 * (a.x - b.x),
+        b.y + 0.65 * (a.y - b.y),
+    )
+    db = postulate_1(d, b)
+    dc = postulate_1(d, c)
+    triangle_dbc = Triangle(d, b, c)
+    angle_dbc = Angle(d, b, c)
+    return [
+        ProofStep(
+            1,
+            "Given triangle ABC with angle ABC equal to angle ACB.",
+            "Given",
+            (triangle_abc, angle_b, angle_c),
+        ),
+        ProofStep(
+            2,
+            "Assume for contradiction that AB != AC; without loss of "
+            "generality, suppose AB > AC (the case AC > AB is symmetric).",
+            "Assumption (Reductio ad absurdum)",
+            (ab, ac),
+        ),
+        ProofStep(
+            3,
+            "Mark hypothetical point D on BA such that supposedly DB = AC.",
+            "Proposition I.3 (hypothetical)",
+            (d, db),
+        ),
+        ProofStep(
+            4,
+            "Draw segment DC.",
+            "Postulate 1",
+            (dc,),
+        ),
+        ProofStep(
+            5,
+            "Compare the supposed SAS parts: DB = AC (assumed), BC is "
+            "common, and included angles angle DBC = angle ACB (given).",
+            "Given / Assumption",
+            (db, ac, bc, angle_dbc, angle_c),
+        ),
+        ProofStep(
+            6,
+            "Under this assumption, triangle DBC equals triangle ACB in "
+            "area (and DC = AB).",
+            "Proposition I.4 (hypothetical)",
+            (triangle_dbc, triangle_abc),
+        ),
+        ProofStep(
+            7,
+            "Contradiction: triangle DBC lies strictly inside triangle ACB, "
+            "so the part cannot equal the whole.",
+            "Common Notion 5",
+            (triangle_dbc, triangle_abc),
+        ),
+        ProofStep(
+            8,
+            "Reject the assumption; therefore AB = AC.",
+            "Conclusion",
+            (triangle_abc, ab, ac),
         ),
     ]

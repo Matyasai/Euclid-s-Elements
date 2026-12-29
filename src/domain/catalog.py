@@ -7,6 +7,8 @@ from .propositions import (
     proposition_i_2,
     proposition_i_3,
     proposition_i_4,
+    proposition_i_5,
+    proposition_i_6,
 )
 
 
@@ -15,11 +17,13 @@ PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
     "PROP.I.2": proposition_i_2,
     "PROP.I.3": proposition_i_3,
     "PROP.I.4": proposition_i_4,
+    "PROP.I.5": proposition_i_5,
+    "PROP.I.6": proposition_i_6,
 }
 
 
 def build_elements_graph() -> DependencyGraph:
-    """Build the initial dependency graph through Proposition I.4."""
+    """Build the initial dependency graph through Proposition I.6."""
     nodes = (
         ElementNode("DEF.15", "Def. 15", NodeKind.DEFINITION, "A circle is a plane figure contained by one line such that all straight lines falling upon it from one point are equal."),
         ElementNode("DEF.20", "Def. 20", NodeKind.DEFINITION, "An equilateral triangle has three equal sides."),
@@ -34,6 +38,12 @@ def build_elements_graph() -> DependencyGraph:
             "C.N. 3",
             NodeKind.COMMON_NOTION,
             "If equals be subtracted from equals, the remainders are equal.",
+        ),
+        ElementNode(
+            "CN.5",
+            "C.N. 5",
+            NodeKind.COMMON_NOTION,
+            "The whole is greater than the part.",
         ),
         ElementNode(
             "PROP.I.1",
@@ -83,6 +93,29 @@ def build_elements_graph() -> DependencyGraph:
             "the triangle, and the remaining angles equal to the remaining "
             "angles respectively.",
             dependencies=("CN.4",),
+        ),
+        ElementNode(
+            "PROP.I.5",
+            "Prop. I.5",
+            NodeKind.PROPOSITION,
+            "In isosceles triangles the angles at the base are equal to one "
+            "another, and, if the equal straight lines be produced further, "
+            "the angles under the base will be equal to one another.",
+            dependencies=(
+                "POST.1",
+                "POST.2",
+                "CN.3",
+                "PROP.I.3",
+                "PROP.I.4",
+            ),
+        ),
+        ElementNode(
+            "PROP.I.6",
+            "Prop. I.6",
+            NodeKind.PROPOSITION,
+            "If in a triangle two angles be equal to one another, the sides "
+            "which subtend the equal angles are equal to one another.",
+            dependencies=("POST.1", "CN.5", "PROP.I.3", "PROP.I.4"),
         ),
     )
     return DependencyGraph(nodes)

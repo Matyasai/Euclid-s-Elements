@@ -7,6 +7,8 @@ from domain.propositions import (
     proposition_i_2,
     proposition_i_3,
     proposition_i_4,
+    proposition_i_5,
+    proposition_i_6,
 )
 from math_framework.geometry import (
     Angle,
@@ -382,6 +384,200 @@ class TestPropositionI4(unittest.TestCase):
                 Point(8.0, -1.0),
             )
 
+
+class TestPropositionI5(unittest.TestCase):
+    def assert_proves_isosceles_angles(
+        self,
+        a: Point,
+        b: Point,
+        c: Point,
+        *,
+        extension: float | None = None,
+    ) -> list[ProofStep]:
+        """Check construction points and equal sides, triangles, and angles."""
+        steps = proposition_i_5(a, b, c, extension=extension)
+        self.assertEqual(len(steps), 8)
+
+        f, af, bf = steps[1].elements
+        g, ag, cg = steps[2].elements
+        fc, gb = steps[3].elements
+        self.assertIsInstance(f, Point)
+        self.assertIsInstance(g, Point)
+        self.assertIsInstance(af, Segment)
+        self.assertIsInstance(bf, Segment)
+        self.assertIsInstance(ag, Segment)
+        self.assertIsInstance(cg, Segment)
+        self.assertIsInstance(fc, Segment)
+        self.assertIsInstance(gb, Segment)
+
+        self.assertAlmostEqual(af.length, ag.length)
+        self.assertAlmostEqual(bf.length, cg.length)
+        self.assertAlmostEqual(fc.length, gb.length)
+        self.assertGreater(
+            (f.x - b.x) * (b.x - a.x) + (f.y - b.y) * (b.y - a.y),
+            0.0,
+        )
+        self.assertGreater(
+            (g.x - c.x) * (c.x - a.x) + (g.y - c.y) * (c.y - a.y),
+            0.0,
+        )
+
+        triangle_afc, triangle_agb = steps[4].elements[:2]
+        triangle_bfc, triangle_cgb = steps[6].elements[:2]
+        self.assertIsInstance(triangle_afc, Triangle)
+        self.assertIsInstance(triangle_agb, Triangle)
+        self.assertIsInstance(triangle_bfc, Triangle)
+        self.assertIsInstance(triangle_cgb, Triangle)
+        self.assertTrue(triangle_afc.is_congruent(triangle_agb))
+        self.assertTrue(triangle_bfc.is_congruent(triangle_cgb))
+        self.assertAlmostEqual(triangle_afc.area, triangle_agb.area)
+        self.assertAlmostEqual(triangle_bfc.area, triangle_cgb.area)
+
+        angle_fbc, angle_gcb = steps[6].elements[2:4]
+        angle_bcf, angle_cbg = steps[6].elements[4:6]
+        angle_abc, angle_acb = steps[7].elements
+        self.assertEqual(angle_fbc, angle_gcb)
+        self.assertEqual(angle_bcf, angle_cbg)
+        self.assertEqual(angle_abc, angle_acb)
+        return steps
+
+    def test_constructs_isosceles_case_and_proves_equal_angles(self):
+        steps = self.assert_proves_isosceles_angles(
+            Point(0.0, 3.0),
+            Point(-2.0, 0.0),
+            Point(2.0, 0.0),
+        )
+        self.assertIn("Proposition I.3", steps[2].justification)
+        self.assertEqual(steps[5].justification, "C.N. 3")
+        self.assertEqual(steps[7].justification, "C.N. 3")
+
+    def test_handles_rotated_translated_and_equilateral_triangles(self):
+        self.assert_proves_isosceles_angles(
+            Point(1.0, -1.0),
+            Point(4.0, -3.0),
+            Point(4.0, 1.0),
+        )
+        self.assert_proves_isosceles_angles(
+            Point(0.0, math.sqrt(3.0)),
+            Point(-1.0, 0.0),
+            Point(1.0, 0.0),
+        )
+
+    def test_uses_a_custom_positive_extension(self):
+        steps = self.assert_proves_isosceles_angles(
+            Point(0.0, 3.0),
+            Point(-2.0, 0.0),
+            Point(2.0, 0.0),
+            extension=1.25,
+        )
+        af = steps[1].elements[1]
+        self.assertIsInstance(af, Segment)
+        self.assertAlmostEqual(
+            af.length,
+            Segment(Point(0.0, 3.0), Point(-2.0, 0.0)).length + 1.25,
+        )
+
+    def test_rejects_degenerate_and_non_isosceles_triangles(self):
+        with self.assertRaises(ValueError):
+            proposition_i_5(
+                Point(0.0, 0.0),
+                Point(1.0, 0.0),
+                Point(2.0, 0.0),
+            )
+        with self.assertRaisesRegex(ValueError, "AB and AC"):
+            proposition_i_5(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(0.0, 1.0),
+            )
+        with self.assertRaisesRegex(ValueError, "AB and AC"):
+            proposition_i_5(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(3.0, math.sqrt(3.0)),
+            )
+
+    def test_rejects_non_positive_or_non_finite_extension(self):
+        vertices = (Point(0.0, 3.0), Point(-2.0, 0.0), Point(2.0, 0.0))
+        for extension in (0.0, -1.0, math.inf, math.nan):
+            with self.subTest(extension=extension):
+                with self.assertRaisesRegex(ValueError, "finite and positive"):
+                    proposition_i_5(*vertices, extension=extension)
+
+
+class TestPropositionI6(unittest.TestCase):
+    def test_returns_the_requested_eight_step_reductio(self):
+        steps = proposition_i_6(
+            Point(0.0, 3.0),
+            Point(-2.0, 0.0),
+            Point(2.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 8)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 9)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(
+            steps[1].justification,
+            "Assumption (Reductio ad absurdum)",
+        )
+        self.assertEqual(steps[2].justification, "Proposition I.3 (hypothetical)")
+        self.assertEqual(steps[3].justification, "Postulate 1")
+        self.assertEqual(steps[4].justification, "Given / Assumption")
+        self.assertEqual(
+            steps[5].justification,
+            "Proposition I.4 (hypothetical)",
+        )
+        self.assertEqual(steps[6].justification, "Common Notion 5")
+        self.assertEqual(steps[7].justification, "Conclusion")
+
+        d, db = steps[2].elements
+        self.assertIsInstance(d, Point)
+        self.assertIsInstance(db, Segment)
+        self.assertAlmostEqual(db.length, 0.65 * Segment(
+            Point(-2.0, 0.0),
+            Point(0.0, 3.0),
+        ).length)
+        self.assertAlmostEqual(
+            d.x,
+            -2.0 + 0.65 * 2.0,
+        )
+        self.assertAlmostEqual(d.y, 0.65 * 3.0)
+        self.assertIsInstance(steps[5].elements[0], Triangle)
+        self.assertIsInstance(steps[5].elements[1], Triangle)
+        self.assertEqual(
+            steps[7].elements,
+            (
+                steps[0].elements[0],
+                steps[1].elements[0],
+                steps[1].elements[1],
+            ),
+        )
+
+    def test_handles_rotated_and_equilateral_triangles(self):
+        for a, b, c in (
+            (
+                Point(1.0, -1.0),
+                Point(4.0, -3.0),
+                Point(-2.0, -3.0),
+            ),
+            (
+                Point(0.0, math.sqrt(3.0)),
+                Point(-1.0, 0.0),
+                Point(1.0, 0.0),
+            ),
+        ):
+            with self.subTest(a=a, b=b, c=c):
+                steps = proposition_i_6(a, b, c)
+                self.assertEqual(len(steps), 8)
+                self.assertEqual(steps[7].justification, "Conclusion")
+
+    def test_rejects_unequal_base_angles(self):
+        with self.assertRaisesRegex(ValueError, "Angles ABC and ACB"):
+            proposition_i_6(
+                Point(0.0, 3.0),
+                Point(-2.0, 0.0),
+                Point(1.0, 0.0),
+            )
 
 if __name__ == "__main__":
     unittest.main()
