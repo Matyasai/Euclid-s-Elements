@@ -13,6 +13,7 @@ from domain.propositions import (
     proposition_i_8,
     proposition_i_9,
     proposition_i_10,
+    proposition_i_11,
 )
 from math_framework.geometry import (
     Angle,
@@ -842,6 +843,70 @@ class TestPropositionI10(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             proposition_i_10(point, point)
+
+
+class TestPropositionI11(unittest.TestCase):
+    def test_draws_a_perpendicular_at_a_point_on_the_line(self):
+        steps = proposition_i_11(
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            Point(2.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 9)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 10)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Construction")
+        self.assertEqual(steps[2].justification, "Proposition I.3")
+        self.assertEqual(steps[3].justification, "Proposition I.1")
+        self.assertEqual(steps[4].justification, "Postulate 1")
+        self.assertEqual(
+            steps[5].justification,
+            "Proposition I.3, Definition 20",
+        )
+        self.assertEqual(steps[7].justification, "Definition 10")
+        self.assertEqual(steps[8].justification, "Conclusion")
+
+        d, cd = steps[1].elements
+        e, ce = steps[2].elements
+        self.assertIsInstance(d, Point)
+        self.assertIsInstance(e, Point)
+        self.assertAlmostEqual(cd.length, ce.length)
+        self.assertAlmostEqual(d.x, 1.0)
+        self.assertAlmostEqual(e.x, 3.0)
+
+        angle_dcf, angle_ecf = steps[7].elements[2:]
+        self.assertIsInstance(angle_dcf, Angle)
+        self.assertIsInstance(angle_ecf, Angle)
+        self.assertEqual(angle_dcf, angle_ecf)
+        self.assertTrue(angle_dcf.is_right_angle)
+        self.assertTrue(angle_ecf.is_right_angle)
+
+    def test_supports_the_other_perpendicular_side(self):
+        steps = proposition_i_11(
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            Point(2.0, 0.0),
+            choose_second=True,
+        )
+
+        f = steps[3].elements[0]
+        self.assertIsInstance(f, Point)
+        self.assertLess(f.y, 0.0)
+
+    def test_rejects_a_point_not_strictly_on_the_line(self):
+        for point in (
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            Point(2.0, 1.0),
+        ):
+            with self.subTest(point=point):
+                with self.assertRaises(ValueError):
+                    proposition_i_11(
+                        Point(0.0, 0.0),
+                        Point(4.0, 0.0),
+                        point,
+                    )
 
 if __name__ == "__main__":
     unittest.main()

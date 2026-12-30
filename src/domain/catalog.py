@@ -13,6 +13,7 @@ from .propositions import (
     proposition_i_8,
     proposition_i_9,
     proposition_i_10,
+    proposition_i_11,
 )
 
 
@@ -27,14 +28,22 @@ PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
     "PROP.I.8": proposition_i_8,
     "PROP.I.9": proposition_i_9,
     "PROP.I.10": proposition_i_10,
+    "PROP.I.11": proposition_i_11,
 }
 
 
 def build_elements_graph() -> DependencyGraph:
-    """Build the initial dependency graph through Proposition I.10."""
+    """Build the initial dependency graph through Proposition I.11."""
     nodes = (
         ElementNode("DEF.15", "Def. 15", NodeKind.DEFINITION, "A circle is a plane figure contained by one line such that all straight lines falling upon it from one point are equal."),
         ElementNode("DEF.20", "Def. 20", NodeKind.DEFINITION, "An equilateral triangle has three equal sides."),
+        ElementNode(
+            "DEF.10",
+            "Def. 10",
+            NodeKind.DEFINITION,
+            "When a straight line set up on a straight line makes the adjacent "
+            "angles equal to one another, each of the equal angles is right.",
+        ),
         ElementNode("POST.1", "Post. 1", NodeKind.POSTULATE, "Draw a straight line from any point to any point."),
         ElementNode("POST.2", "Post. 2", NodeKind.POSTULATE, "Produce a finite straight line continuously in a straight line."),
         ElementNode("POST.3", "Post. 3", NodeKind.POSTULATE, "Describe a circle with any center and distance."),
@@ -156,6 +165,14 @@ def build_elements_graph() -> DependencyGraph:
             NodeKind.PROPOSITION,
             "Bisect a given finite straight line.",
             dependencies=("DEF.20", "POST.1", "PROP.I.1", "PROP.I.4", "PROP.I.9"),
+        ),
+        ElementNode(
+            "PROP.I.11",
+            "Prop. I.11",
+            NodeKind.PROPOSITION,
+            "Draw a straight line at right angles to a given straight line "
+            "from a given point on it.",
+            dependencies=("DEF.10", "DEF.20", "POST.1", "PROP.I.1", "PROP.I.3", "PROP.I.8"),
         ),
     )
     return DependencyGraph(nodes)

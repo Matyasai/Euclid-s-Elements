@@ -979,3 +979,124 @@ def proposition_i_10(
             (d, ad, bd),
         ),
     ]
+
+
+def proposition_i_11(
+    a: Point,
+    b: Point,
+    c: Point,
+    *,
+    choose_second: bool = False,
+) -> list[ProofStep]:
+    """Draw a perpendicular to AB from C, where C lies strictly on AB."""
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    bc = postulate_1(b, c)
+    ca_length = ac.length
+    cb_length = bc.length
+    cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (
+        c.x - a.x
+    )
+    if not is_close(cross, 0.0):
+        raise ValueError("Point C must lie on segment AB.")
+    if not (
+        (c.x - a.x) * (b.x - c.x)
+        + (c.y - a.y) * (b.y - c.y)
+        > 0.0
+    ):
+        raise ValueError("Point C must lie strictly between A and B.")
+
+    toward_a = (
+        (a.x - c.x) / ca_length,
+        (a.y - c.y) / ca_length,
+    )
+    distance = 0.5 * min(ca_length, cb_length)
+    d = Point(
+        c.x + distance * toward_a[0],
+        c.y + distance * toward_a[1],
+    )
+    cd = postulate_1(c, d)
+
+    i3_steps = proposition_i_3(c, b, d, c)
+    e_element = i3_steps[3].elements[0]
+    assert isinstance(e_element, Point)
+    e = e_element
+    ce = postulate_1(c, e)
+    de = postulate_1(d, e)
+
+    i1_steps = proposition_i_1(d, e, choose_second=choose_second)
+    f_element = i1_steps[3].elements[0]
+    assert isinstance(f_element, Point)
+    f = f_element
+    tri_def = i1_steps[-1].elements[0]
+    assert isinstance(tri_def, Triangle)
+    fc = postulate_1(f, c)
+    df = postulate_1(d, f)
+    ef = postulate_1(e, f)
+    tri_dcf = Triangle(d, c, f)
+    tri_ecf = Triangle(e, c, f)
+    angle_dcf = Angle(d, c, f)
+    angle_ecf = Angle(e, c, f)
+
+    proposition_i_8(d, c, f, e, c, f)
+
+    return [
+        ProofStep(
+            1,
+            "Given straight line AB and point C lying on it.",
+            "Given",
+            (a, b, c, ab),
+        ),
+        ProofStep(
+            2,
+            "Choose a point D on segment AC, giving segment CD.",
+            "Construction",
+            (d, cd),
+        ),
+        ProofStep(
+            3,
+            "Cut off segment CE from CB equal to CD.",
+            "Proposition I.3",
+            (e, ce),
+        ),
+        ProofStep(
+            4,
+            "Construct equilateral triangle DEF on segment DE.",
+            "Proposition I.1",
+            (f, tri_def),
+        ),
+        ProofStep(
+            5,
+            "Draw segment FC.",
+            "Postulate 1",
+            (fc,),
+        ),
+        ProofStep(
+            6,
+            "Compare the corresponding sides of triangles DCF and ECF: "
+            "CD = CE, FC is common, and DF = EF.",
+            "Proposition I.3, Definition 20",
+            (tri_dcf, tri_ecf, cd, ce, df, ef, fc),
+        ),
+        ProofStep(
+            7,
+            "Since all three corresponding sides are equal, triangles DCF "
+            "and ECF are congruent, so the adjacent angles are equal: "
+            "angle DCF = angle ECF.",
+            "Proposition I.8",
+            (tri_dcf, tri_ecf, angle_dcf, angle_ecf),
+        ),
+        ProofStep(
+            8,
+            "Since straight line FC stands on straight line AB and makes "
+            "the adjacent angles equal, both angles are right angles.",
+            "Definition 10",
+            (ab, fc, angle_dcf, angle_ecf),
+        ),
+        ProofStep(
+            9,
+            "Therefore, FC is drawn at right angles to AB from point C.",
+            "Conclusion",
+            (fc, angle_dcf, angle_ecf),
+        ),
+    ]

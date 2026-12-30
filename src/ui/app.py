@@ -105,6 +105,14 @@ PROPOSITION_INPUT_FIELDS: dict[
         ("bx", "B · x", "4"),
         ("by", "B · y", "0"),
     ),
+    "PROP.I.11": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "4"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "2"),
+        ("cy", "C · y", "0"),
+    ),
 }
 PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.1": ("A", "B", "C", "D", "G", "L"),
@@ -117,6 +125,7 @@ PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.8": ("A", "B", "C", "D", "E", "F"),
     "PROP.I.9": ("A", "B", "C", "D", "E", "F"),
     "PROP.I.10": ("A", "B", "C", "D"),
+    "PROP.I.11": ("A", "B", "C", "D", "E", "F"),
 }
 
 

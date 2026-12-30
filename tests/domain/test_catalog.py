@@ -13,6 +13,7 @@ from domain.propositions import (
     proposition_i_8,
     proposition_i_9,
     proposition_i_10,
+    proposition_i_11,
 )
 from math_framework.geometry import Point
 
@@ -327,6 +328,44 @@ class TestBuildElementsGraph(unittest.TestCase):
             6,
         )
 
+    def test_catalog_includes_definition_ten_and_proposition_i_11(self):
+        graph = build_elements_graph()
+        definition = graph.get_node("DEF.10")
+        proposition = graph.get_node("PROP.I.11")
+
+        self.assertEqual(definition.kind, NodeKind.DEFINITION)
+        self.assertEqual(definition.title, "Def. 10")
+        self.assertEqual(
+            definition.statement,
+            "When a straight line set up on a straight line makes the adjacent "
+            "angles equal to one another, each of the equal angles is right.",
+        )
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.11")
+        self.assertEqual(
+            proposition.statement,
+            "Draw a straight line at right angles to a given straight line "
+            "from a given point on it.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.11")),
+            ("DEF.10", "DEF.20", "POST.1", "PROP.I.1", "PROP.I.3", "PROP.I.8"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.11"), 7)
+        layer_seven_ids = {node.id for node in graph.layers()[7]}
+        self.assertIn("PROP.I.11", layer_seven_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.11"], proposition_i_11)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.11"](
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                    Point(2.0, 0.0),
+                )
+            ),
+            9,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -354,6 +393,8 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "PROP.I.8",
                 "PROP.I.9",
                 "PROP.I.10",
+                "DEF.10",
+                "PROP.I.11",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)
