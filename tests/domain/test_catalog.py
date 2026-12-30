@@ -12,6 +12,7 @@ from domain.propositions import (
     proposition_i_7,
     proposition_i_8,
     proposition_i_9,
+    proposition_i_10,
 )
 from math_framework.geometry import Point
 
@@ -298,6 +299,34 @@ class TestBuildElementsGraph(unittest.TestCase):
             9,
         )
 
+    def test_catalog_includes_proposition_i_10(self):
+        graph = build_elements_graph()
+        proposition = graph.get_node("PROP.I.10")
+
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.10")
+        self.assertEqual(
+            proposition.statement,
+            "Bisect a given finite straight line.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.10")),
+            ("DEF.20", "POST.1", "PROP.I.1", "PROP.I.4", "PROP.I.9"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.10"), 8)
+        layer_eight_ids = {node.id for node in graph.layers()[8]}
+        self.assertIn("PROP.I.10", layer_eight_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.10"], proposition_i_10)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.10"](
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                )
+            ),
+            6,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -324,6 +353,7 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "PROP.I.7",
                 "PROP.I.8",
                 "PROP.I.9",
+                "PROP.I.10",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)

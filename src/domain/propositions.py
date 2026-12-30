@@ -898,3 +898,84 @@ def proposition_i_9(a: Point, b: Point, c: Point) -> list[ProofStep]:
             (af, angle_daf, angle_eaf),
         ),
     ]
+
+
+def proposition_i_10(
+    a: Point,
+    b: Point,
+    *,
+    choose_second: bool = False,
+) -> list[ProofStep]:
+    """Bisect a finite straight line segment AB."""
+    ab = postulate_1(a, b)
+    i1_steps = proposition_i_1(a, b, choose_second=choose_second)
+    c_element = i1_steps[3].elements[0]
+    assert isinstance(c_element, Point)
+    c = c_element
+    tri_abc = i1_steps[-1].elements[0]
+    assert isinstance(tri_abc, Triangle)
+
+    i9_steps = proposition_i_9(c, a, b)
+    tri_def_element = i9_steps[4].elements[1]
+    assert isinstance(tri_def_element, Triangle)
+    f = tri_def_element.vertices[2]
+    cf = postulate_1(c, f)
+    line_ab = postulate_2(ab)
+    line_cf = postulate_2(cf)
+    d = line_ab.intersection_with(line_cf)
+    if d is None:
+        raise ValueError("The angle bisector does not meet segment AB.")
+    ad = postulate_1(a, d)
+    bd = postulate_1(b, d)
+    cd = postulate_1(c, d)
+    ac = postulate_1(a, c)
+    bc = postulate_1(b, c)
+    angle_acd = Angle(a, c, d)
+    angle_bcd = Angle(b, c, d)
+    tri_acd = Triangle(a, c, d)
+    tri_bcd = Triangle(b, c, d)
+
+    proposition_i_4(c, a, d, c, b, d)
+
+    return [
+        ProofStep(
+            1,
+            "Given finite straight line AB.",
+            "Given",
+            (a, b, ab),
+        ),
+        ProofStep(
+            2,
+            "Construct equilateral triangle ABC on segment AB.",
+            "Proposition I.1",
+            (c, tri_abc),
+        ),
+        ProofStep(
+            3,
+            "Bisect angle ACB with segment CD meeting segment AB at point D, "
+            "so angle ACD = angle BCD.",
+            "Proposition I.9",
+            (d, cd, angle_acd, angle_bcd),
+        ),
+        ProofStep(
+            4,
+            "Compare the corresponding SAS parts of triangles ACD and BCD: "
+            "AC = BC, CD is common, and included angles ACD and BCD are equal.",
+            "Definition 20, Proposition I.9",
+            (tri_acd, tri_bcd, ac, bc, cd, angle_acd, angle_bcd),
+        ),
+        ProofStep(
+            5,
+            "Since two sides and the included angle are equal respectively, "
+            "triangles ACD and BCD are congruent, so AD = BD.",
+            "Proposition I.4",
+            (tri_acd, tri_bcd, ad, bd),
+        ),
+        ProofStep(
+            6,
+            "Therefore, point D bisects the finite straight line AB "
+            "(AD = BD).",
+            "Conclusion",
+            (d, ad, bd),
+        ),
+    ]

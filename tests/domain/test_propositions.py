@@ -12,6 +12,7 @@ from domain.propositions import (
     proposition_i_7,
     proposition_i_8,
     proposition_i_9,
+    proposition_i_10,
 )
 from math_framework.geometry import (
     Angle,
@@ -784,6 +785,63 @@ class TestPropositionI9(unittest.TestCase):
                 Point(1.0, 0.0),
                 Point(2.0, 0.0),
             )
+
+
+class TestPropositionI10(unittest.TestCase):
+    def test_bisects_a_finite_segment(self):
+        steps = proposition_i_10(
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 6)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 7)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Proposition I.1")
+        self.assertEqual(steps[2].justification, "Proposition I.9")
+        self.assertEqual(
+            steps[3].justification,
+            "Definition 20, Proposition I.9",
+        )
+        self.assertEqual(steps[4].justification, "Proposition I.4")
+        self.assertEqual(steps[5].justification, "Conclusion")
+
+        d, ad, bd = steps[5].elements
+        self.assertIsInstance(d, Point)
+        self.assertIsInstance(ad, Segment)
+        self.assertIsInstance(bd, Segment)
+        self.assertAlmostEqual(d.x, 2.0)
+        self.assertAlmostEqual(d.y, 0.0)
+        self.assertAlmostEqual(ad.length, bd.length)
+        self.assertAlmostEqual(ad.length, 2.0)
+
+        tri_acd, tri_bcd, ac, bc, cd, angle_acd, angle_bcd = steps[3].elements
+        self.assertIsInstance(tri_acd, Triangle)
+        self.assertIsInstance(tri_bcd, Triangle)
+        self.assertIsInstance(ac, Segment)
+        self.assertIsInstance(bc, Segment)
+        self.assertIsInstance(cd, Segment)
+        self.assertIsInstance(angle_acd, Angle)
+        self.assertIsInstance(angle_bcd, Angle)
+        self.assertEqual(angle_acd, angle_bcd)
+
+    def test_supports_the_other_equilateral_intersection(self):
+        steps = proposition_i_10(
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            choose_second=True,
+        )
+
+        d = steps[5].elements[0]
+        self.assertIsInstance(d, Point)
+        self.assertAlmostEqual(d.x, 2.0)
+        self.assertAlmostEqual(d.y, 0.0)
+
+    def test_rejects_a_zero_length_segment(self):
+        point = Point(1.0, 2.0)
+
+        with self.assertRaises(ValueError):
+            proposition_i_10(point, point)
 
 if __name__ == "__main__":
     unittest.main()
