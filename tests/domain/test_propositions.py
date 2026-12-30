@@ -11,6 +11,7 @@ from domain.propositions import (
     proposition_i_6,
     proposition_i_7,
     proposition_i_8,
+    proposition_i_9,
 )
 from math_framework.geometry import (
     Angle,
@@ -703,6 +704,85 @@ class TestPropositionI8(unittest.TestCase):
                 Point(6.0, 0.0),
                 Point(9.0, 0.0),
                 Point(7.0, 1.0),
+            )
+
+
+class TestPropositionI9(unittest.TestCase):
+    def test_bisects_the_given_angle(self):
+        steps = proposition_i_9(
+            Point(0.0, 0.0),
+            Point(3.0, 0.0),
+            Point(1.0, 2.0),
+        )
+
+        self.assertEqual(len(steps), 9)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 10)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Construction")
+        self.assertEqual(steps[2].justification, "Proposition I.3")
+        self.assertEqual(steps[3].justification, "Postulate 1")
+        self.assertEqual(steps[4].justification, "Proposition I.1")
+        self.assertEqual(steps[5].justification, "Postulate 1")
+        self.assertEqual(
+            steps[6].justification,
+            "Proposition I.3, Definition 20",
+        )
+        self.assertEqual(steps[7].justification, "Proposition I.8")
+        self.assertEqual(steps[8].justification, "Conclusion")
+
+        d, ad = steps[1].elements
+        e, ae = steps[2].elements
+        self.assertIsInstance(d, Point)
+        self.assertIsInstance(e, Point)
+        self.assertIsInstance(ad, Segment)
+        self.assertIsInstance(ae, Segment)
+        self.assertAlmostEqual(ad.length, ae.length)
+        self.assertLess(ad.length, Segment(Point(0.0, 0.0), Point(3.0, 0.0)).length)
+        self.assertLess(ad.length, Segment(Point(0.0, 0.0), Point(1.0, 2.0)).length)
+
+        f, tri_def = steps[4].elements
+        self.assertIsInstance(f, Point)
+        self.assertIsInstance(tri_def, Triangle)
+        cross_de_a = (
+            (e.x - d.x) * (0.0 - d.y)
+            - (e.y - d.y) * (0.0 - d.x)
+        )
+        cross_de_f = (
+            (e.x - d.x) * (f.y - d.y)
+            - (e.y - d.y) * (f.x - d.x)
+        )
+        self.assertLess(cross_de_a * cross_de_f, 0.0)
+
+        angle_daf, angle_eaf = steps[7].elements[2:]
+        self.assertIsInstance(angle_daf, Angle)
+        self.assertIsInstance(angle_eaf, Angle)
+        self.assertEqual(angle_daf, angle_eaf)
+
+    def test_handles_a_sixty_degree_and_obtuse_angle(self):
+        for angle_points in (
+            (
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(1.0, math.sqrt(3.0)),
+            ),
+            (
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(-1.0, 1.0),
+            ),
+        ):
+            with self.subTest(angle_points=angle_points):
+                steps = proposition_i_9(*angle_points)
+                self.assertEqual(len(steps), 9)
+                angle_daf, angle_eaf = steps[7].elements[2:]
+                self.assertEqual(angle_daf, angle_eaf)
+
+    def test_rejects_degenerate_angle(self):
+        with self.assertRaises(ValueError):
+            proposition_i_9(
+                Point(0.0, 0.0),
+                Point(1.0, 0.0),
+                Point(2.0, 0.0),
             )
 
 if __name__ == "__main__":

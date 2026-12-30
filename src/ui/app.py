@@ -91,6 +91,14 @@ PROPOSITION_INPUT_FIELDS: dict[
         ("fx", "F · x", "4"),
         ("fy", "F · y", "1"),
     ),
+    "PROP.I.9": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "0"),
+        ("bx", "B · x", "3"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "1"),
+        ("cy", "C · y", "2"),
+    ),
 }
 PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.1": ("A", "B", "C", "D", "G", "L"),
@@ -101,6 +109,7 @@ PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.6": ("A", "B", "C", "D"),
     "PROP.I.7": ("A", "B", "C", "D"),
     "PROP.I.8": ("A", "B", "C", "D", "E", "F"),
+    "PROP.I.9": ("A", "B", "C", "D", "E", "F"),
 }
 
 
@@ -414,6 +423,7 @@ class ElementsApp:
             "PROP.I.6",
             "PROP.I.7",
             "PROP.I.8",
+            "PROP.I.9",
         }:
             ttk.Checkbutton(
                 controls,
@@ -553,6 +563,7 @@ class ElementsApp:
                 "PROP.I.6",
                 "PROP.I.7",
                 "PROP.I.8",
+                "PROP.I.9",
             }:
                 self.steps = PROPOSITIONS[node.id](*points)
             else:

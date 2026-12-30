@@ -782,3 +782,119 @@ def proposition_i_8(
             (tri_abc, tri_aligned),
         ),
     ]
+
+
+def proposition_i_9(a: Point, b: Point, c: Point) -> list[ProofStep]:
+    """Construct the bisector of a given angle using I.1, I.3, and I.8."""
+    ab = postulate_1(a, b)
+    ac = postulate_1(a, c)
+    angle_bac = Angle(b, a, c)
+    distance = 0.5 * min(ab.length, ac.length)
+    ab_unit = (
+        (b.x - a.x) / ab.length,
+        (b.y - a.y) / ab.length,
+    )
+    d = Point(
+        a.x + distance * ab_unit[0],
+        a.y + distance * ab_unit[1],
+    )
+    ad = postulate_1(a, d)
+
+    i3_steps = proposition_i_3(a, c, a, d)
+    e_element = i3_steps[3].elements[0]
+    assert isinstance(e_element, Point)
+    e = e_element
+    ae = postulate_1(a, e)
+    de = postulate_1(d, e)
+
+    i1_steps = proposition_i_1(d, e)
+    i1_other_steps = proposition_i_1(d, e, choose_second=True)
+    f_candidates = (
+        i1_steps[3].elements[0],
+        i1_other_steps[3].elements[0],
+    )
+    assert all(isinstance(point, Point) for point in f_candidates)
+    cross_de_a = (e.x - d.x) * (a.y - d.y) - (
+        e.y - d.y
+    ) * (a.x - d.x)
+    f = next(
+        point
+        for point in f_candidates
+        if isinstance(point, Point)
+        if ((e.x - d.x) * (point.y - d.y) - (e.y - d.y) * (
+            point.x - d.x
+        ))
+        * cross_de_a
+        < 0.0
+    )
+    tri_def = Triangle(d, e, f)
+    af = postulate_1(a, f)
+    df = postulate_1(d, f)
+    ef = postulate_1(e, f)
+    tri_adf = Triangle(a, d, f)
+    tri_aef = Triangle(a, e, f)
+    angle_daf = Angle(d, a, f)
+    angle_eaf = Angle(e, a, f)
+
+    proposition_i_8(a, d, f, a, e, f)
+
+    return [
+        ProofStep(
+            1,
+            "Given angle BAC with vertex A and sides AB and AC.",
+            "Given",
+            (angle_bac, ab, ac),
+        ),
+        ProofStep(
+            2,
+            "Choose a point D on segment AB, giving segment AD.",
+            "Construction",
+            (d, ad),
+        ),
+        ProofStep(
+            3,
+            "Cut off segment AE from AC equal to AD.",
+            "Proposition I.3",
+            (e, ae),
+        ),
+        ProofStep(
+            4,
+            "Draw segment DE.",
+            "Postulate 1",
+            (de,),
+        ),
+        ProofStep(
+            5,
+            "Construct equilateral triangle DEF on segment DE, on the side "
+            "opposite vertex A.",
+            "Proposition I.1",
+            (f, tri_def),
+        ),
+        ProofStep(
+            6,
+            "Draw segment AF.",
+            "Postulate 1",
+            (af,),
+        ),
+        ProofStep(
+            7,
+            "Compare the corresponding sides of triangles ADF and AEF: "
+            "AD = AE, AF is common, and DF = EF.",
+            "Proposition I.3, Definition 20",
+            (tri_adf, tri_aef, ad, ae, df, ef, af),
+        ),
+        ProofStep(
+            8,
+            "Since all three corresponding sides are equal, triangles ADF "
+            "and AEF are congruent, so angle DAF = angle EAF.",
+            "Proposition I.8",
+            (tri_adf, tri_aef, angle_daf, angle_eaf),
+        ),
+        ProofStep(
+            9,
+            "Therefore, segment AF bisects angle BAC "
+            "(angle BAF = angle CAF).",
+            "Conclusion",
+            (af, angle_daf, angle_eaf),
+        ),
+    ]
