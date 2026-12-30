@@ -14,6 +14,7 @@ from .propositions import (
     proposition_i_9,
     proposition_i_10,
     proposition_i_11,
+    proposition_i_12,
 )
 
 
@@ -29,11 +30,12 @@ PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
     "PROP.I.9": proposition_i_9,
     "PROP.I.10": proposition_i_10,
     "PROP.I.11": proposition_i_11,
+    "PROP.I.12": proposition_i_12,
 }
 
 
 def build_elements_graph() -> DependencyGraph:
-    """Build the initial dependency graph through Proposition I.11."""
+    """Build the initial dependency graph through Proposition I.12."""
     nodes = (
         ElementNode("DEF.15", "Def. 15", NodeKind.DEFINITION, "A circle is a plane figure contained by one line such that all straight lines falling upon it from one point are equal."),
         ElementNode("DEF.20", "Def. 20", NodeKind.DEFINITION, "An equilateral triangle has three equal sides."),
@@ -173,6 +175,21 @@ def build_elements_graph() -> DependencyGraph:
             "Draw a straight line at right angles to a given straight line "
             "from a given point on it.",
             dependencies=("DEF.10", "DEF.20", "POST.1", "PROP.I.1", "PROP.I.3", "PROP.I.8"),
+        ),
+        ElementNode(
+            "PROP.I.12",
+            "Prop. I.12",
+            NodeKind.PROPOSITION,
+            "To a given infinite straight line, from a given point which is "
+            "not on it, to draw a perpendicular straight line.",
+            dependencies=(
+                "DEF.10",
+                "DEF.15",
+                "POST.1",
+                "POST.3",
+                "PROP.I.8",
+                "PROP.I.10",
+            ),
         ),
     )
     return DependencyGraph(nodes)

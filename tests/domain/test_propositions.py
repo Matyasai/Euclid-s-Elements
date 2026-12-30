@@ -14,6 +14,7 @@ from domain.propositions import (
     proposition_i_9,
     proposition_i_10,
     proposition_i_11,
+    proposition_i_12,
 )
 from math_framework.geometry import (
     Angle,
@@ -907,6 +908,59 @@ class TestPropositionI11(unittest.TestCase):
                         Point(4.0, 0.0),
                         point,
                     )
+
+
+class TestPropositionI12(unittest.TestCase):
+    def test_draws_a_perpendicular_to_a_line_from_a_point(self):
+        steps = proposition_i_12(
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+            Point(2.0, 2.0),
+        )
+
+        self.assertEqual(len(steps), 10)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 11)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Construction")
+        self.assertEqual(steps[2].justification, "Postulate 3")
+        self.assertEqual(
+            steps[3].justification,
+            "Line-circle intersection (implicit in Euclid)",
+        )
+        self.assertEqual(steps[4].justification, "Proposition I.10")
+        self.assertEqual(steps[5].justification, "Postulate 1")
+        self.assertEqual(
+            steps[6].justification,
+            "Proposition I.10, Definition 15",
+        )
+        self.assertEqual(steps[7].justification, "Proposition I.8")
+        self.assertEqual(steps[8].justification, "Definition 10")
+        self.assertEqual(steps[9].justification, "Conclusion")
+
+        e, g, eg = steps[3].elements
+        h, eh, gh = steps[4].elements
+        self.assertIsInstance(e, Point)
+        self.assertIsInstance(g, Point)
+        self.assertIsInstance(h, Point)
+        self.assertIsInstance(eg, Segment)
+        self.assertAlmostEqual(eh.length, gh.length)
+        self.assertAlmostEqual(h.x, 2.0)
+        self.assertAlmostEqual(h.y, 0.0)
+
+        angle_che, angle_chg = steps[7].elements[2:]
+        self.assertIsInstance(angle_che, Angle)
+        self.assertIsInstance(angle_chg, Angle)
+        self.assertEqual(angle_che, angle_chg)
+        self.assertTrue(angle_che.is_right_angle)
+        self.assertTrue(angle_chg.is_right_angle)
+
+    def test_rejects_a_point_on_the_line(self):
+        with self.assertRaisesRegex(ValueError, "must not lie"):
+            proposition_i_12(
+                Point(0.0, 0.0),
+                Point(4.0, 0.0),
+                Point(2.0, 0.0),
+            )
 
 if __name__ == "__main__":
     unittest.main()

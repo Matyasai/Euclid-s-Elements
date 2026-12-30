@@ -14,6 +14,7 @@ from domain.propositions import (
     proposition_i_9,
     proposition_i_10,
     proposition_i_11,
+    proposition_i_12,
 )
 from math_framework.geometry import Point
 
@@ -366,6 +367,36 @@ class TestBuildElementsGraph(unittest.TestCase):
             9,
         )
 
+    def test_catalog_includes_proposition_i_12(self):
+        graph = build_elements_graph()
+        proposition = graph.get_node("PROP.I.12")
+
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.12")
+        self.assertEqual(
+            proposition.statement,
+            "To a given infinite straight line, from a given point which is "
+            "not on it, to draw a perpendicular straight line.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.12")),
+            ("DEF.10", "DEF.15", "POST.1", "POST.3", "PROP.I.8", "PROP.I.10"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.12"), 9)
+        layer_nine_ids = {node.id for node in graph.layers()[9]}
+        self.assertIn("PROP.I.12", layer_nine_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.12"], proposition_i_12)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.12"](
+                    Point(0.0, 0.0),
+                    Point(4.0, 0.0),
+                    Point(2.0, 2.0),
+                )
+            ),
+            10,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -395,6 +426,7 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "PROP.I.10",
                 "DEF.10",
                 "PROP.I.11",
+                "PROP.I.12",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)

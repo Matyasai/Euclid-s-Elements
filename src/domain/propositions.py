@@ -1100,3 +1100,117 @@ def proposition_i_11(
             (fc, angle_dcf, angle_ecf),
         ),
     ]
+
+
+def proposition_i_12(
+    a: Point,
+    b: Point,
+    c: Point,
+) -> list[ProofStep]:
+    """Draw a perpendicular to a line from a point not lying on it."""
+    line_ab = postulate_2(postulate_1(a, b))
+    signed_c = line_ab.a * c.x + line_ab.b * c.y + line_ab.c
+    if is_close(signed_c, 0.0):
+        raise ValueError("Point C must not lie on straight line AB.")
+
+    direction_x, direction_y = b.x - a.x, b.y - a.y
+    direction_length = math.hypot(direction_x, direction_y)
+    along_x = direction_x / direction_length
+    along_y = direction_y / direction_length
+    normal_x, normal_y = -along_y, along_x
+    offset = max(0.5, abs(signed_c))
+    d = Point(
+        c.x - 2.0 * signed_c * normal_x + 0.25 * offset * along_x,
+        c.y - 2.0 * signed_c * normal_y + 0.25 * offset * along_y,
+    )
+    circle_c = postulate_3(c, c.distance_to(d))
+    intersections = intersect_line_circle(line_ab, circle_c)
+    if len(intersections) != 2:
+        raise ValueError("The chosen circle must meet straight line AB twice.")
+    e, g = intersections
+    eg = postulate_1(e, g)
+
+    i10_steps = proposition_i_10(e, g)
+    h_element = i10_steps[5].elements[0]
+    assert isinstance(h_element, Point)
+    h = h_element
+    eh = postulate_1(e, h)
+    gh = postulate_1(g, h)
+    ce = postulate_1(c, e)
+    ch = postulate_1(c, h)
+    cg = postulate_1(c, g)
+    tri_ceh = Triangle(c, e, h)
+    tri_cgh = Triangle(c, g, h)
+    angle_che = Angle(c, h, e)
+    angle_chg = Angle(c, h, g)
+
+    proposition_i_8(c, e, h, c, g, h)
+
+    return [
+        ProofStep(
+            1,
+            "Given straight line AB and point C not lying on it.",
+            "Given",
+            (line_ab, c),
+        ),
+        ProofStep(
+            2,
+            "Choose a point D on the opposite side of straight line AB "
+            "from C.",
+            "Construction",
+            (d,),
+        ),
+        ProofStep(
+            3,
+            "Draw a circle centered at C with radius CD.",
+            "Postulate 3",
+            (circle_c,),
+        ),
+        ProofStep(
+            4,
+            "Mark points E and G where the circle cuts straight line AB.",
+            "Line-circle intersection (implicit in Euclid)",
+            (e, g, eg),
+        ),
+        ProofStep(
+            5,
+            "Bisect finite segment EG at point H, so EH = GH.",
+            "Proposition I.10",
+            (h, eh, gh),
+        ),
+        ProofStep(
+            6,
+            "Draw segments CE, CH, and CG.",
+            "Postulate 1",
+            (ce, ch, cg),
+        ),
+        ProofStep(
+            7,
+            "Compare the corresponding sides of triangles CEH and CGH: "
+            "EH = GH, CH is common, and CE = CG.",
+            "Proposition I.10, Definition 15",
+            (tri_ceh, tri_cgh, eh, gh, ce, cg, ch),
+        ),
+        ProofStep(
+            8,
+            "Since all three corresponding sides are equal, triangles CEH "
+            "and CGH are congruent, so the adjacent angles are equal: "
+            "angle CHE = angle CHG.",
+            "Proposition I.8",
+            (tri_ceh, tri_cgh, angle_che, angle_chg),
+        ),
+        ProofStep(
+            9,
+            "Since straight line CH stands on straight line AB and makes "
+            "the adjacent angles equal, both angles are right angles.",
+            "Definition 10",
+            (line_ab, ch, angle_che, angle_chg),
+        ),
+        ProofStep(
+            10,
+            "Therefore, CH is drawn perpendicular to straight line AB "
+            "from point C.",
+            "Conclusion",
+            (ch, angle_che, angle_chg),
+        ),
+    ]
