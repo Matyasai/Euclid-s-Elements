@@ -1214,3 +1214,133 @@ def proposition_i_12(
             (ch, angle_che, angle_chg),
         ),
     ]
+
+
+def proposition_i_13(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+) -> list[ProofStep]:
+    """Prove that two adjacent angles formed on a straight line sum to two right angles."""
+    cd = postulate_1(c, d)
+    ab = postulate_1(a, b)
+    line_cd = postulate_2(cd)
+    cross = (d.x - c.x) * (b.y - c.y) - (d.y - c.y) * (
+        b.x - c.x
+    )
+    if not is_close(cross, 0.0):
+        raise ValueError("Point B must lie on straight line CD.")
+    if not (
+        (b.x - c.x) * (d.x - b.x)
+        + (b.y - c.y) * (d.y - b.y)
+        > 0.0
+    ):
+        raise ValueError("Point B must lie strictly between C and D.")
+    if is_close(line_cd.a * a.x + line_cd.b * a.y + line_cd.c, 0.0):
+        raise ValueError("Point A must not lie on straight line CD.")
+
+    angle_cba = Angle(c, b, a)
+    angle_abd = Angle(a, b, d)
+    if angle_cba.is_right_angle:
+        return [
+            ProofStep(
+                1,
+                "Given straight line AB standing on straight line CD at "
+                "point B.",
+                "Given",
+                (cd, ab, b, angle_cba, angle_abd),
+            ),
+            ProofStep(
+                2,
+                "Angle CBA is already a right angle, so the adjacent angles "
+                "CBA and ABD together equal two right angles.",
+                "Definition 10",
+                (cd, ab, angle_cba, angle_abd),
+            ),
+        ]
+
+    proof_c, proof_d = (d, c) if angle_cba.measure > angle_abd.measure else (
+        c,
+        d,
+    )
+    i11_steps = proposition_i_11(proof_c, proof_d, b)
+    e_element = i11_steps[3].elements[0]
+    assert isinstance(e_element, Point)
+    e = e_element
+    cross_cd_a = (proof_d.x - proof_c.x) * (a.y - proof_c.y) - (
+        proof_d.y - proof_c.y
+    ) * (a.x - proof_c.x)
+    cross_cd_e = (proof_d.x - proof_c.x) * (e.y - proof_c.y) - (
+        proof_d.y - proof_c.y
+    ) * (e.x - proof_c.x)
+    if cross_cd_a * cross_cd_e < 0.0:
+        i11_steps = proposition_i_11(
+            proof_c,
+            proof_d,
+            b,
+            choose_second=True,
+        )
+        e_element = i11_steps[3].elements[0]
+        assert isinstance(e_element, Point)
+        e = e_element
+    be = postulate_1(b, e)
+    angle_cbe = Angle(proof_c, b, e)
+    angle_ebd = Angle(e, b, proof_d)
+    proof_angle_cba = Angle(proof_c, b, a)
+    proof_angle_abd = Angle(a, b, proof_d)
+    angle_abe = Angle(a, b, e)
+
+    return [
+        ProofStep(
+            1,
+            "Given straight line AB standing on straight line CD at point "
+            "B, forming adjacent angles CBA and ABD.",
+            "Given",
+            (cd, ab, b, angle_cba, angle_abd),
+        ),
+        ProofStep(
+            2,
+            "Erect perpendicular BE to CD from point B on the same side of "
+            "CD as A.",
+            "Proposition I.11",
+            (e, be),
+        ),
+        ProofStep(
+            3,
+            "Since BE is perpendicular to CD, angles CBE and EBD are two "
+            "right angles.",
+            "Definition 10",
+            (cd, be, angle_cbe, angle_ebd),
+        ),
+        ProofStep(
+            4,
+            "Since ray BA lies between BC and BE, angle CBE = angle CBA + "
+            "angle ABE; adding angle EBD to both gives CBE + EBD = CBA + "
+            "ABE + EBD.",
+            "Common Notion 2",
+            (angle_cbe, proof_angle_cba, angle_abe, angle_ebd),
+        ),
+        ProofStep(
+            5,
+            "Since ray BE lies between BA and BD, angle ABD = angle ABE + "
+            "angle EBD; adding angle CBA to both gives ABD + CBA = ABE + "
+            "EBD + CBA.",
+            "Common Notion 2",
+            (proof_angle_abd, angle_abe, angle_ebd, proof_angle_cba),
+        ),
+        ProofStep(
+            6,
+            "Both sums equal the same three angles, so CBE + EBD = CBA + "
+            "ABD.",
+            "Common Notion 1",
+            (angle_cbe, angle_ebd, proof_angle_cba, proof_angle_abd),
+        ),
+        ProofStep(
+            7,
+            "Since CBE and EBD are two right angles, the adjacent angles "
+            "CBA and ABD together equal two right angles.",
+            "Conclusion",
+            (cd, ab, angle_cba, angle_abd),
+        ),
+    ]

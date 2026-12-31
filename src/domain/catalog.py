@@ -15,6 +15,7 @@ from .propositions import (
     proposition_i_10,
     proposition_i_11,
     proposition_i_12,
+    proposition_i_13,
 )
 
 
@@ -31,11 +32,12 @@ PROPOSITIONS: dict[str, Callable[..., list[ProofStep]]] = {
     "PROP.I.10": proposition_i_10,
     "PROP.I.11": proposition_i_11,
     "PROP.I.12": proposition_i_12,
+    "PROP.I.13": proposition_i_13,
 }
 
 
 def build_elements_graph() -> DependencyGraph:
-    """Build the initial dependency graph through Proposition I.12."""
+    """Build the initial dependency graph through Proposition I.13."""
     nodes = (
         ElementNode("DEF.15", "Def. 15", NodeKind.DEFINITION, "A circle is a plane figure contained by one line such that all straight lines falling upon it from one point are equal."),
         ElementNode("DEF.20", "Def. 20", NodeKind.DEFINITION, "An equilateral triangle has three equal sides."),
@@ -57,6 +59,12 @@ def build_elements_graph() -> DependencyGraph:
             "C.N. 3",
             NodeKind.COMMON_NOTION,
             "If equals be subtracted from equals, the remainders are equal.",
+        ),
+        ElementNode(
+            "CN.2",
+            "C.N. 2",
+            NodeKind.COMMON_NOTION,
+            "If equals be added to equals, the wholes are equal.",
         ),
         ElementNode(
             "CN.5",
@@ -190,6 +198,15 @@ def build_elements_graph() -> DependencyGraph:
                 "PROP.I.8",
                 "PROP.I.10",
             ),
+        ),
+        ElementNode(
+            "PROP.I.13",
+            "Prop. I.13",
+            NodeKind.PROPOSITION,
+            "If a straight line set up on another straight line makes angles, "
+            "it makes either two right angles or angles equal to two right "
+            "angles.",
+            dependencies=("DEF.10", "CN.1", "CN.2", "PROP.I.11"),
         ),
     )
     return DependencyGraph(nodes)

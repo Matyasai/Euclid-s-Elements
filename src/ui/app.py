@@ -121,6 +121,16 @@ PROPOSITION_INPUT_FIELDS: dict[
         ("cx", "C · x", "2"),
         ("cy", "C · y", "2"),
     ),
+    "PROP.I.13": (
+        ("ax", "A · x", "0"),
+        ("ay", "A · y", "2"),
+        ("bx", "B · x", "2"),
+        ("by", "B · y", "0"),
+        ("cx", "C · x", "0"),
+        ("cy", "C · y", "0"),
+        ("dx", "D · x", "4"),
+        ("dy", "D · y", "0"),
+    ),
 }
 PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.1": ("A", "B", "C", "D", "G", "L"),
@@ -135,6 +145,7 @@ PROPOSITION_POINT_LABELS: dict[str, tuple[str, ...]] = {
     "PROP.I.10": ("A", "B", "C", "D"),
     "PROP.I.11": ("A", "B", "C", "D", "E", "F"),
     "PROP.I.12": ("A", "B", "C", "D", "E", "G", "H"),
+    "PROP.I.13": ("A", "B", "C", "D", "E"),
 }
 
 
@@ -152,13 +163,25 @@ class ElementsApp:
         self.playback_job: str | None = None
         self.playback_delay_ms = 900
         self.root.title("Euclid's Elements — Book I Visualizer")
-        self.root.geometry("1280x780")
+        self.root.geometry("1600x900")
         self.root.minsize(1100, 700)
+        self.root.attributes("-fullscreen", True)
+        self.root.bind("<Escape>", self._leave_fullscreen)
+        self.root.bind("<F11>", self._toggle_fullscreen)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self._configure_style()
         self._build_shell()
         self.dag_view.select("PROP.I.1", notify=False)
         self._show_node(self.graph.get_node("PROP.I.1"))
+
+    def _leave_fullscreen(self, _event: tk.Event) -> None:
+        """Exit fullscreen when Escape is pressed."""
+        self.root.attributes("-fullscreen", False)
+
+    def _toggle_fullscreen(self, _event: tk.Event) -> None:
+        """Toggle fullscreen mode when F11 is pressed."""
+        fullscreen = bool(self.root.attributes("-fullscreen"))
+        self.root.attributes("-fullscreen", not fullscreen)
 
     def _configure_style(self) -> None:
         """Apply the calm slate-and-blue application theme."""
@@ -452,6 +475,7 @@ class ElementsApp:
             "PROP.I.10",
             "PROP.I.11",
             "PROP.I.12",
+            "PROP.I.13",
         }:
             ttk.Checkbutton(
                 controls,
@@ -592,7 +616,10 @@ class ElementsApp:
                 "PROP.I.7",
                 "PROP.I.8",
                 "PROP.I.9",
+                "PROP.I.10",
+                "PROP.I.11",
                 "PROP.I.12",
+                "PROP.I.13",
             }:
                 self.steps = PROPOSITIONS[node.id](*points)
             else:

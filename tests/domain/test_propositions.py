@@ -15,6 +15,7 @@ from domain.propositions import (
     proposition_i_10,
     proposition_i_11,
     proposition_i_12,
+    proposition_i_13,
 )
 from math_framework.geometry import (
     Angle,
@@ -960,6 +961,85 @@ class TestPropositionI12(unittest.TestCase):
                 Point(0.0, 0.0),
                 Point(4.0, 0.0),
                 Point(2.0, 0.0),
+            )
+
+
+class TestPropositionI13(unittest.TestCase):
+    def test_oblique_line_makes_angles_equal_to_two_right_angles(self):
+        steps = proposition_i_13(
+        Point(1.0, 2.0),
+        Point(2.0, 0.0),
+        Point(0.0, 0.0),
+        Point(4.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 7)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 8)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(steps[1].justification, "Proposition I.11")
+        self.assertEqual(steps[2].justification, "Definition 10")
+        self.assertEqual(steps[3].justification, "Common Notion 2")
+        self.assertEqual(steps[4].justification, "Common Notion 2")
+        self.assertEqual(steps[5].justification, "Common Notion 1")
+        self.assertEqual(steps[6].justification, "Conclusion")
+
+        e, be = steps[1].elements
+        self.assertIsInstance(e, Point)
+        self.assertIsInstance(be, Segment)
+        cross_cd_a = (
+        (4.0 - 0.0) * (2.0 - 0.0)
+        - (0.0 - 0.0) * (1.0 - 0.0)
+        )
+        cross_cd_e = (
+        (4.0 - 0.0) * (e.y - 0.0)
+        - (0.0 - 0.0) * (e.x - 0.0)
+        )
+        self.assertGreater(cross_cd_a * cross_cd_e, 0.0)
+
+        angle_cbe, angle_ebd = steps[2].elements[2:]
+        self.assertIsInstance(angle_cbe, Angle)
+        self.assertIsInstance(angle_ebd, Angle)
+        self.assertTrue(angle_cbe.is_right_angle)
+        self.assertTrue(angle_ebd.is_right_angle)
+
+    def test_right_angle_returns_a_short_two_step_proof(self):
+        steps = proposition_i_13(
+            Point(2.0, 2.0),
+            Point(2.0, 0.0),
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 2)
+        self.assertEqual(steps[1].justification, "Definition 10")
+
+    def test_handles_a_large_cba_angle_by_swapping_c_and_d(self):
+        steps = proposition_i_13(
+            Point(4.0, 2.0),
+            Point(2.0, 0.0),
+            Point(0.0, 0.0),
+            Point(4.0, 0.0),
+        )
+
+        self.assertEqual(len(steps), 7)
+        e = steps[1].elements[0]
+        self.assertIsInstance(e, Point)
+        self.assertGreater(e.y, 0.0)
+
+    def test_rejects_invalid_line_and_point_placement(self):
+        with self.assertRaisesRegex(ValueError, "strictly between"):
+            proposition_i_13(
+                Point(1.0, 2.0),
+                Point(0.0, 0.0),
+                Point(0.0, 0.0),
+                Point(4.0, 0.0),
+            )
+        with self.assertRaisesRegex(ValueError, "not lie"):
+            proposition_i_13(
+                Point(1.0, 0.0),
+                Point(2.0, 0.0),
+                Point(0.0, 0.0),
+                Point(4.0, 0.0),
             )
 
 if __name__ == "__main__":
