@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Euclid's Elements — Book I Visualizer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Euclid's Elements</h1>
+      <p>Book I · Dependency graph and construction proofs</p>
+    </div>
+    <div id="status" role="status">Loading catalog…</div>
+  </header>
+  <main>
+    <section class="master" aria-label="Dependency graph">
+      <div class="panel-heading">
+        <h2>Dependency graph</h2>
+        <div class="dag-tools">
+          <input id="dag-search" type="search" placeholder="Search ID or title" aria-label="Search graph">
+          <button id="dag-jump">Jump</button>
+          <select id="edge-mode" aria-label="Edge filter">
+            <option>Direct</option><option>Ancestry</option><option>All</option>
+          </select>
+          <button id="dag-fit">Fit graph</button>
+        </div>
+      </div>
+      <svg id="dag" aria-label="Euclidean dependency graph"></svg>
+      <div id="dag-tooltip" class="tooltip" hidden></div>
+    </section>
+    <section class="detail" aria-label="Selected proposition">
+      <div id="detail-scroll">
+        <div id="node-heading"></div>
+        <div id="relationships"></div>
+        <div id="parameters"></div>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div class="canvas-toolbar">
+          <button id="grid-toggle">Grid</button>
+          <button id="fit-proof">Fit</button>
+          <span id="world-coordinate">x: 0.00 · y: 0.00</span>
+        </div>
+        <svg id="proof" aria-label="Interactive proof geometry"></svg>
+        <div class="narrative">
+          <div id="step-count"></div>
+          <div id="step-description"></div>
+          <div id="step-justification"></div>
+        </div>
+        <div class="playback">
+          <label>Speed
+            <select id="speed">
+              <option value="1800">0.5×</option>
+              <option value="900" selected>1×</option>
+              <option value="450">2×</option>
+            </select>
+          </label>
+          <progress id="progress" max="1" value="0"></progress>
+          <button id="prev">Prev</button>
+          <button id="next">Next</button>
+          <button id="play">Play</button>
+          <button id="reset">Reset</button>
+        </div>
+        <div id="step-list" class="step-list" aria-label="Proof steps"></div>
+      </div>
+    </section>
+  </main>
+  <footer id="footer">Select an Elements item to inspect its dependencies.</footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
