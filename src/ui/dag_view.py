@@ -6,6 +6,8 @@ from tkinter import ttk
 
 from domain.dag import DependencyGraph, ElementNode, NodeKind
 
+from .theme import ACCENT, ACCENT_SOFT, BORDER, CANVAS, INK, MUTED
+
 
 NODE_COLORS: dict[NodeKind, str] = {
     NodeKind.DEFINITION: "#E8EAFE",
@@ -23,6 +25,7 @@ class DagView(tk.Frame):
         master: tk.Misc,
         graph: DependencyGraph,
         on_select: Callable[[ElementNode], None],
+        interactive_ids: set[str] | None = None,
         **kwargs: object,
     ) -> None:
         """Create a scrollable DAG view for the supplied graph."""
@@ -30,13 +33,31 @@ class DagView(tk.Frame):
         self.graph = graph
         self.on_select = on_select
         self.selected_id: str | None = None
-        self.show_all_edges = tk.BooleanVar(self, value=False)
-        ttk.Checkbutton(
-            self,
-            text="Show all edges",
-            variable=self.show_all_edges,
-            command=self._render,
-        ).grid(row=0, column=0, columnspan=2, sticky="e", pady=(0, 5))
+        self.interactive_ids = interactive_ids or set()
+        toolbar = ttk.Frame(self)
+        toolbar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        self.search_var = tk.StringVar(self)
+        search_entry = ttk.Entry(
+            toolbar,
+            textvariable=self.search_var,
+            width=18,
+        )
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        search_entry.bind("<Return>", lambda _event: self._jump_search())
+        ttk.Button(
+            toolbar, text="Jump", command=self._jump_search
+        ).pack(side=tk.LEFT, padx=(6, 10))
+        ttk.Label(toolbar, text="Edges").pack(side=tk.LEFT)
+        self.edge_mode = tk.StringVar(self, value="Direct")
+        ttk.Combobox(
+            toolbar,
+            textvariable=self.edge_mode,
+            values=("Direct", "Ancestry", "All"),
+            state="readonly",
+            width=10,
+        ).pack(side=tk.LEFT, padx=(6, 6))
+        self.edge_mode.trace_add("write", lambda *_args: self._render())
+        ttk.Button(toolbar, text="Fit", command=self.fit).pack(side=tk.LEFT)
         self.canvas = tk.Canvas(
             self,
             background="#FFFFFF",
@@ -62,7 +83,92 @@ class DagView(tk.Frame):
         self.canvas.bind("<MouseWheel>", self._on_mousewheel)
         self.canvas.bind("<Button-4>", self._on_mousewheel)
         self.canvas.bind("<Button-5>", self._on_mousewheel)
+        self.canvas.bind("<Control-MouseWheel>", self._zoom)
+        self.canvas.bind("<Control-Button-4>", self._zoom)
+        self.canvas.bind("<Control-Button-5>", self._zoom)
+        self.canvas.bind("<ButtonPress-2>", self._start_pan)
+        self.canvas.bind("<B2-Motion>", self._pan)
+        self.canvas.bind("<ButtonRelease-2>", self._end_pan)
+        self._tooltip_after: str | None = None
+        self._tooltip: tk.Toplevel | None = None
+        self.canvas.bind("<Motion>", self._show_tooltip)
+        self.canvas.bind("<Leave>", self._hide_tooltip)
         self._render()
+
+    def fit(self) -> None:
+        """Reset graph view to the full scroll region."""
+        self.canvas.xview_moveto(0)
+        self.canvas.yview_moveto(0)
+
+    def _start_pan(self, event: tk.Event) -> None:
+        """Begin middle-button panning."""
+        self.canvas.scan_mark(event.x, event.y)
+
+    def _pan(self, event: tk.Event) -> None:
+        """Pan the graph canvas."""
+        self.canvas.scan_dragto(event.x, event.y, gain=1)
+
+    def _end_pan(self, _event: tk.Event) -> None:
+        """End graph panning."""
+        self.canvas.scan_mark(0, 0)
+
+    def _zoom(self, event: tk.Event) -> str:
+        """Zoom the graph around the pointer."""
+        delta = getattr(event, "delta", 0)
+        factor = 1.12 if delta > 0 or getattr(event, "num", None) == 4 else 1 / 1.12
+        self.canvas.scale("all", event.x, event.y, factor, factor)
+        self.canvas.configure(
+            scrollregion=self.canvas.bbox("all")
+        )
+        return "break"
+
+    def _jump_search(self) -> None:
+        """Jump to the first ID/title match."""
+        query = self.search_var.get().strip().lower()
+        if not query:
+            return
+        for node in (node for layer in self.graph.layers() for node in layer):
+            if query in node.id.lower() or query in node.title.lower():
+                self.select(node.id)
+                return
+
+    def _show_tooltip(self, event: tk.Event) -> None:
+        """Show a delayed statement tooltip for a hovered node."""
+        item = self.canvas.find_withtag("current")
+        if not item:
+            self._hide_tooltip()
+            return
+        tags = self.canvas.gettags(item[0])
+        node_tag = next((tag for tag in tags if tag.startswith("node:")), None)
+        if node_tag is None:
+            self._hide_tooltip()
+            return
+        node = self.graph.get_node(node_tag.split(":", 1)[1])
+        if self._tooltip is not None:
+            self._tooltip.destroy()
+        self._tooltip = tk.Toplevel(self)
+        self._tooltip.overrideredirect(True)
+        label = tk.Label(
+            self._tooltip,
+            text=f"{node.id} · {len(node.dependencies)} dependencies\n"
+                 f"{node.statement}",
+            justify=tk.LEFT,
+            background="#FFFBEA",
+            foreground=INK,
+            relief="solid",
+            borderwidth=1,
+            wraplength=340,
+            padx=8,
+            pady=6,
+        )
+        label.pack()
+        self._tooltip.geometry(f"+{event.x_root + 12}+{event.y_root + 12}")
+
+    def _hide_tooltip(self, _event: tk.Event | None = None) -> None:
+        """Dismiss the current node tooltip."""
+        if self._tooltip is not None:
+            self._tooltip.destroy()
+            self._tooltip = None
 
     def select(self, node_id: str, *, notify: bool = True) -> None:
         """Select a node, redraw related nodes, and optionally notify the app."""
@@ -158,21 +264,32 @@ class DagView(tk.Frame):
             for node in layer
             for dependency_id in node.dependencies
         ]
+        ancestry_ids: set[str] = set()
+        if self.selected_id is not None and self.edge_mode.get() == "Ancestry":
+            pending = [self.selected_id]
+            while pending:
+                node_id = pending.pop()
+                if node_id in ancestry_ids:
+                    continue
+                ancestry_ids.add(node_id)
+                pending.extend(
+                    dependency.id
+                    for dependency in self.graph.dependencies_of(node_id)
+                )
         active_edges = [
             (source, target)
             for source, target in edges
-            if self.selected_id in (source.id, target.id)
+            if (
+                self.edge_mode.get() == "All"
+                or (
+                    self.edge_mode.get() == "Ancestry"
+                    and source.id in ancestry_ids
+                    and target.id in ancestry_ids
+                )
+                or self.selected_id in (source.id, target.id)
+            )
         ]
-        unrelated_edges = [
-            (source, target)
-            for source, target in edges
-            if self.selected_id not in (source.id, target.id)
-        ]
-        edge_order = (
-            unrelated_edges + active_edges
-            if self.show_all_edges.get()
-            else active_edges
-        )
+        edge_order = active_edges
         lane_counts = {"above": 0, "below": 0}
         curve_y_values: list[float] = []
 
@@ -290,6 +407,16 @@ class DagView(tk.Frame):
                     font=("TkDefaultFont", 9, "bold"),
                     tags=("node", tag),
                 )
+                if node.id in self.interactive_ids:
+                    self.canvas.create_oval(
+                        x + card_width - 22,
+                        y + 10,
+                        x + card_width - 12,
+                        y + 20,
+                        fill=ACCENT,
+                        outline=CANVAS,
+                        tags=("node", tag),
+                    )
                 self.canvas.create_text(
                     x + 14,
                     y + 40,

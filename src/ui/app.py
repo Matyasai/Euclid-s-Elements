@@ -11,6 +11,17 @@ from math_framework.geometry import Point
 
 from .canvas_view import ProofCanvas
 from .dag_view import NODE_COLORS, DagView
+from .theme import (
+    ACCENT,
+    ACCENT_SOFT,
+    BORDER,
+    CANVAS,
+    CHROME,
+    INK,
+    MUTED,
+    select_monospace,
+    select_sans_serif,
+)
 
 PROPOSITION_INPUT_FIELDS: dict[
     str, tuple[tuple[str, str, str], ...]
@@ -169,10 +180,27 @@ class ElementsApp:
         self.root.bind("<Escape>", self._leave_fullscreen)
         self.root.bind("<F11>", self._toggle_fullscreen)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+        self.sans_font = select_sans_serif(self.root)
+        self.mono_font = select_monospace(self.root)
+        self.root.bind_all("<Left>", self._keyboard_previous)
+        self.root.bind_all("<Right>", self._keyboard_next)
+        self.root.bind_all("<space>", self._keyboard_play)
+        self.root.bind_all("<r>", self._keyboard_reset)
+        self.root.bind_all("<f>", self._keyboard_fit)
         self._configure_style()
         self._build_shell()
+        self.root.after_idle(self._reset_layout)
         self.dag_view.select("PROP.I.1", notify=False)
         self._show_node(self.graph.get_node("PROP.I.1"))
+
+    def _reset_layout(self) -> None:
+        """Give the proof pane a larger share than the DAG pane."""
+        try:
+            total = self.panes.winfo_width()
+            if total > 1:
+                self.panes.sashpos(0, max(360, int(total * 0.34)))
+        except tk.TclError:
+            return
 
     def _leave_fullscreen(self, _event: tk.Event) -> None:
         """Exit fullscreen when Escape is pressed."""
@@ -187,33 +215,37 @@ class ElementsApp:
         """Apply the calm slate-and-blue application theme."""
         style = ttk.Style(self.root)
         style.theme_use("clam")
-        style.configure(".", background="#F5F6F8", foreground="#1F2937")
-        style.configure("TFrame", background="#F5F6F8")
-        style.configure("Card.TFrame", background="#FFFFFF")
-        style.configure("Header.TFrame", background="#FFFFFF")
+        style.configure(".", background=CHROME, foreground=INK,
+                        font=(self.sans_font, 10))
+        style.configure("TFrame", background=CHROME)
+        style.configure("Card.TFrame", background=CANVAS)
+        style.configure("Header.TFrame", background=CANVAS)
         style.configure(
-            "TLabel", background="#F5F6F8", foreground="#1F2937"
+            "TLabel", background=CHROME, foreground=INK,
+            font=(self.sans_font, 10)
         )
-        style.configure("Card.TLabel", background="#FFFFFF")
-        style.configure("Muted.TLabel", foreground="#667085")
+        style.configure("Card.TLabel", background=CANVAS,
+                        font=(self.sans_font, 10))
+        style.configure("Muted.TLabel", foreground=MUTED,
+                        font=(self.sans_font, 9))
         style.configure(
             "Title.TLabel",
-            background="#FFFFFF",
-            foreground="#1F2937",
-            font=("TkDefaultFont", 16, "bold"),
+            background=CANVAS,
+            foreground=INK,
+            font=(self.sans_font, 18, "bold"),
         )
         style.configure(
             "Section.TLabel",
-            background="#FFFFFF",
-            foreground="#1F2937",
-            font=("TkDefaultFont", 12, "bold"),
+            background=CANVAS,
+            foreground=INK,
+            font=(self.sans_font, 12, "bold"),
         )
         style.configure(
             "Badge.TLabel",
-            background="#DBEAFE",
-            foreground="#1D4ED8",
+            background=ACCENT_SOFT,
+            foreground=ACCENT,
             padding=(8, 3),
-            font=("TkDefaultFont", 9, "bold"),
+            font=(self.sans_font, 9, "bold"),
         )
         style.configure(
             "TButton", padding=(10, 6), background="#FFFFFF"
@@ -307,6 +339,7 @@ class ElementsApp:
             self.left_pane,
             self.graph,
             self._show_node,
+            interactive_ids=set(PROPOSITIONS),
         )
         self.dag_view.grid(row=2, column=0, sticky="nsew")
 
@@ -498,10 +531,30 @@ class ElementsApp:
             wraplength=620,
         ).pack(anchor="w", pady=(2, 8))
 
+        canvas_shell = ttk.Frame(self.detail_content, style="Card.TFrame")
+        canvas_shell.pack(fill=tk.BOTH, expand=True, pady=(4, 8))
+        toolbar = ttk.Frame(canvas_shell, style="Card.TFrame")
+        toolbar.pack(fill=tk.X, padx=8, pady=(6, 4))
+        ttk.Button(
+            toolbar, text="Grid",
+            command=self._toggle_canvas_grid,
+        ).pack(side=tk.LEFT)
+        ttk.Button(
+            toolbar, text="Fit",
+            command=self._fit_canvas,
+        ).pack(side=tk.LEFT, padx=(6, 0))
+        self.coordinate_var = tk.StringVar(value="x: 0.00  y: 0.00")
+        ttk.Label(
+            toolbar,
+            textvariable=self.coordinate_var,
+            style="Muted.TLabel",
+            font=(self.mono_font, 9),
+        ).pack(side=tk.RIGHT)
         self.proof_canvas = ProofCanvas(
-            self.detail_content, height=350
+            canvas_shell, height=350
         )
-        self.proof_canvas.pack(fill=tk.BOTH, expand=True, pady=(4, 12))
+        self.proof_canvas.coordinate_var = self.coordinate_var
+        self.proof_canvas.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
         self.step_var = tk.StringVar(value="Step 0 / 0")
         self.description_var = tk.StringVar(value="")
         self.justification_var = tk.StringVar(value="")
@@ -523,8 +576,28 @@ class ElementsApp:
             style="Badge.TLabel",
         ).pack(anchor="w", pady=(0, 10))
 
-        controls = ttk.Frame(self.detail_content, style="Card.TFrame")
-        controls.pack(fill=tk.X, pady=(0, 4))
+        playback = ttk.Frame(self.detail_content, style="Card.TFrame")
+        playback.pack(fill=tk.X, pady=(0, 6))
+        ttk.Label(
+            playback, text="Speed", style="Muted.TLabel"
+        ).pack(side=tk.LEFT, padx=(0, 6))
+        self.speed_var = tk.StringVar(value="1×")
+        ttk.Combobox(
+            playback,
+            textvariable=self.speed_var,
+            values=("0.5×", "1×", "2×"),
+            state="readonly",
+            width=7,
+        ).pack(side=tk.LEFT, padx=(0, 10))
+        self.speed_var.trace_add("write", self._change_speed)
+        self.progress = ttk.Progressbar(
+            playback,
+            orient=tk.HORIZONTAL,
+            mode="determinate",
+        )
+        self.progress.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
+        controls = ttk.Frame(playback, style="Card.TFrame")
+        controls.pack(side=tk.RIGHT)
         self.prev_button = ttk.Button(
             controls, text="Prev", command=self.previous_step
         )
@@ -540,6 +613,26 @@ class ElementsApp:
         ttk.Button(
             controls, text="Reset", command=self.reset_steps
         ).pack(side=tk.LEFT)
+
+        timeline = ttk.LabelFrame(
+            self.detail_content,
+            text="Proof steps",
+            padding=(8, 6),
+        )
+        timeline.pack(fill=tk.X, pady=(4, 8))
+        self.step_list = tk.Listbox(
+            timeline,
+            height=min(max(len(self.steps), 3), 7),
+            background=CANVAS,
+            foreground=INK,
+            selectbackground=ACCENT_SOFT,
+            selectforeground=INK,
+            highlightthickness=0,
+            activestyle="none",
+            font=(self.sans_font, 9),
+        )
+        self.step_list.pack(fill=tk.X)
+        self.step_list.bind("<<ListboxSelect>>", self._jump_to_selected_step)
 
     def _build_point_inputs(
         self,
@@ -675,6 +768,101 @@ class ElementsApp:
             text="Pause" if self.playback_job is not None else "Play",
             state=tk.NORMAL if total > 1 else tk.DISABLED,
         )
+        self.progress.configure(
+            maximum=max(total, 1),
+            value=self.current_step,
+        )
+        self._refresh_step_list()
+
+    def _refresh_step_list(self) -> None:
+        """Refresh compact labels and selection in the proof timeline."""
+        if not hasattr(self, "step_list"):
+            return
+        self.step_list.delete(0, tk.END)
+        for step in self.steps:
+            label = step.description.split(".")[0][:52]
+            self.step_list.insert(
+                tk.END,
+                f"{step.step_number:02d}  {label}  ·  {step.justification}",
+            )
+        if self.current_step:
+            self.step_list.selection_clear(0, tk.END)
+            self.step_list.selection_set(self.current_step - 1)
+            self.step_list.see(self.current_step - 1)
+
+    def _jump_to_selected_step(self, _event: tk.Event) -> None:
+        """Jump playback to a timeline row."""
+        selection = self.step_list.curselection()
+        if not selection:
+            return
+        self._cancel_playback()
+        self.current_step = selection[0] + 1
+        self._update_step_display()
+
+    def _toggle_canvas_grid(self) -> None:
+        """Toggle the proof canvas coordinate grid."""
+        self.proof_canvas.show_grid.set(
+            not self.proof_canvas.show_grid.get()
+        )
+        self.proof_canvas.redraw()
+
+    def _fit_canvas(self) -> None:
+        """Fit all finite proof shapes to the canvas."""
+        self.proof_canvas.fit()
+
+    def _change_speed(self, *_args: object) -> None:
+        """Update the playback delay from the compact speed selector."""
+        speed = {
+            "0.5×": 1800,
+            "1×": 900,
+            "2×": 450,
+        }.get(self.speed_var.get(), 900)
+        self.playback_delay_ms = speed
+        if self.playback_job is not None:
+            self._cancel_playback()
+            self.playback_job = self.root.after(
+                self.playback_delay_ms, self._advance_playback
+            )
+
+    def _focus_is_entry(self) -> bool:
+        """Return whether a text entry owns keyboard focus."""
+        widget = self.root.focus_get()
+        return isinstance(widget, tk.Entry)
+
+    def _keyboard_previous(self, event: tk.Event) -> str:
+        """Handle Left-arrow playback navigation outside text entries."""
+        if not self._focus_is_entry():
+            self.previous_step()
+            return "break"
+        return ""
+
+    def _keyboard_next(self, event: tk.Event) -> str:
+        """Handle Right-arrow playback navigation outside text entries."""
+        if not self._focus_is_entry():
+            self.next_step()
+            return "break"
+        return ""
+
+    def _keyboard_play(self, event: tk.Event) -> str:
+        """Handle Space playback toggling outside text entries."""
+        if not self._focus_is_entry():
+            self.toggle_playback()
+            return "break"
+        return ""
+
+    def _keyboard_reset(self, event: tk.Event) -> str:
+        """Handle R reset outside text entries."""
+        if not self._focus_is_entry():
+            self.reset_steps()
+            return "break"
+        return ""
+
+    def _keyboard_fit(self, event: tk.Event) -> str:
+        """Handle F fitting outside text entries."""
+        if not self._focus_is_entry():
+            self._fit_canvas()
+            return "break"
+        return ""
 
     def previous_step(self) -> None:
         """Move back one construction step and stop any playback."""
