@@ -7,30 +7,71 @@ export class DagSvg {
     this.svg=svg; this.onSelect=onSelect; this.interactiveIds=interactiveIds;
     this.graph=null; this.selected=null; this.mode="Direct"; this.zoom=1;
     this.pan=null;
+    this.view=null;
+    this.contentBounds=null;
     svg.addEventListener("click",event=>{
       const card=event.target.closest("[data-node]");
       if(card) this.select(card.dataset.node);
     });
     svg.addEventListener("pointerdown",event=>{
-      if(!event.target.closest("[data-node]")) this.pan={x:event.clientX,y:event.clientY};
+      if(!event.target.closest("[data-node]")) {
+        this.pan={x:event.clientX,y:event.clientY};
+        svg.setPointerCapture(event.pointerId);
+      }
     });
     svg.addEventListener("pointermove",event=>{
       if(!this.pan)return;
       const dx=event.clientX-this.pan.x,dy=event.clientY-this.pan.y;
       this.pan={x:event.clientX,y:event.clientY};
-      svg.setAttribute("viewBox",
-        `${-dx} ${-dy} ${svg.clientWidth} ${svg.clientHeight}`);
+      if(!this.view)return;
+      const rect=svg.getBoundingClientRect();
+      this.view.x -= dx * this.view.w / rect.width;
+      this.view.y -= dy * this.view.h / rect.height;
+      this._applyView();
     });
     svg.addEventListener("pointerup",()=>{this.pan=null});
     svg.addEventListener("wheel",event=>{
-      event.preventDefault(); this.zoom*=event.deltaY<0?1.1:1/1.1;
-      svg.style.zoom=this.zoom;
+      event.preventDefault();
+      if(!this.view)return;
+      const rect=svg.getBoundingClientRect();
+      const cursorX=this.view.x+(event.clientX-rect.left)*this.view.w/rect.width;
+      const cursorY=this.view.y+(event.clientY-rect.top)*this.view.h/rect.height;
+      const factor=event.deltaY<0?1.12:1/1.12;
+      const nextW=this.view.w/factor,nextH=this.view.h/factor;
+      this.view.x=cursorX-(cursorX-this.view.x)*nextW/this.view.w;
+      this.view.y=cursorY-(cursorY-this.view.y)*nextH/this.view.h;
+      this.view.w=nextW;
+      this.view.h=nextH;
+      this.zoom*=factor;
+      this._applyView();
     },{passive:false});
   }
-  setGraph(graph){this.graph=graph;this.draw()}
+  setGraph(graph){this.graph=graph;this.view=null;this.draw();this.fit()}
   setMode(mode){this.mode=mode;this.draw()}
   select(id,notify=true){this.selected=id;this.draw();if(notify)this.onSelect(id)}
-  fit(){this.zoom=1;this.svg.style.zoom=1;this.svg.setAttribute("viewBox",`0 0 ${this.svg.clientWidth} ${this.svg.clientHeight}`)}
+  fit(){
+    if(!this.contentBounds)return;
+    const rect=this.svg.getBoundingClientRect();
+    const padding=24;
+    const bounds=this.contentBounds;
+  const width=bounds.maxX-bounds.minX+padding*2;
+  const height=bounds.maxY-bounds.minY+padding*2;
+    const scale=Math.min(rect.width/width,rect.height/height);
+  const viewW=rect.width/scale,viewH=rect.height/scale;
+    this.view={
+    x:bounds.minX-padding-(viewW-width)/2,
+    y:bounds.minY-padding-(viewH-height)/2,
+    w:viewW,
+    h:viewH,
+    };
+    this.zoom=1;
+    this._applyView();
+  }
+  _applyView(){
+    if(!this.view)return;
+    this.svg.setAttribute("viewBox",
+      `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`);
+  }
   jump(query){
     const q=query.trim().toLowerCase();
     const node=this.graph.nodes.find(n=>n.id.toLowerCase().includes(q)||n.title.toLowerCase().includes(q));
@@ -45,7 +86,6 @@ export class DagSvg {
   draw(){
     if(!this.graph)return;
     const width=this.svg.clientWidth||700,height=this.svg.clientHeight||500;
-    this.svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
     this.svg.replaceChildren();
     const cardW=210,cardH=68,gapX=80,gapY=20,pad=24;
     const positions=new Map(),levels=new Map();
@@ -58,6 +98,16 @@ export class DagSvg {
         levels.set(id,level);
       });
     });
+    this.contentBounds={
+      minX:Math.min(...[...positions.values()].map(p=>p.x)),
+      minY:Math.min(...[...positions.values()].map(p=>p.y)),
+      maxX:Math.max(...[...positions.values()].map(p=>p.x+cardW)),
+      maxY:Math.max(...[...positions.values()].map(p=>p.y+cardH)),
+    };
+    if(!this.view){
+      this.view={x:0,y:0,w:width,h:height};
+    }
+    this._applyView();
     const active=new Set();
     if(this.selected){
       if(this.mode==="Ancestry")this.ancestry(this.selected).forEach(id=>active.add(id));

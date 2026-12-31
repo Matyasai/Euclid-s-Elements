@@ -79,7 +79,14 @@ function renderNarrative(){
   $("step-list").replaceChildren();
   steps.forEach((item,index)=>{
     const row=document.createElement("button");row.className=`step-row ${index+1===current?"active":""}`;
-    row.innerHTML=`<b>${item.index}</b><span>${item.description.slice(0,72)}</span><small>${item.justification}</small>`;
+    const overview=item.description.length > 72
+      ? (()=> {
+          const shortened=item.description.slice(0,72);
+          const lastSpace=shortened.lastIndexOf(" ");
+          return `${shortened.slice(0,lastSpace > 0 ? lastSpace : 72).trimEnd()}…`;
+        })()
+      : item.description;
+    row.innerHTML=`<b>${item.index}</b><span>${overview}</span><small>${item.justification}</small>`;
     row.onclick=()=>jump(index+1);$("step-list").append(row);
   });
 }
