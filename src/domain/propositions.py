@@ -1260,6 +1260,7 @@ def proposition_i_13(
             ),
         ]
 
+
     proof_c, proof_d = (d, c) if angle_cba.measure > angle_abd.measure else (
         c,
         d,
@@ -1342,5 +1343,109 @@ def proposition_i_13(
             "CBA and ABD together equal two right angles.",
             "Conclusion",
             (cd, ab, angle_cba, angle_abd),
+        ),
+    ]
+
+
+def proposition_i_14(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+) -> list[ProofStep]:
+    """Prove that opposite rays with adjacent angles summing to two right angles are collinear."""
+    ab = postulate_1(a, b)
+    bc = postulate_1(b, c)
+    bd = postulate_1(b, d)
+    angle_abc = Angle(a, b, c)
+    angle_abd = Angle(a, b, d)
+
+    if a == b or b == c or b == d:
+        raise ValueError("A, B, C, and D must have distinct ray endpoints.")
+    ab_direction = (b.x - a.x, b.y - a.y)
+    c_cross = ab_direction[0] * (c.y - a.y) - ab_direction[1] * (
+        c.x - a.x
+    )
+    d_cross = ab_direction[0] * (d.y - a.y) - ab_direction[1] * (
+        d.x - a.x
+    )
+    if is_close(c_cross, 0.0) or is_close(d_cross, 0.0):
+        raise ValueError("C and D must lie strictly off line AB.")
+    if c_cross * d_cross >= 0.0:
+        raise ValueError("C and D must lie on opposite sides of line AB.")
+    if not is_close(angle_abc.measure + angle_abd.measure, math.pi):
+        raise ValueError(
+            "Angles ABC and ABD must together equal two right angles."
+        )
+
+    u_ba = (
+        (a.x - b.x) / ab.length,
+        (a.y - b.y) / ab.length,
+    )
+    u_bd = (
+        (d.x - b.x) / bd.length,
+        (d.y - b.y) / bd.length,
+    )
+    e = Point(
+        b.x + bd.length * (0.75 * u_bd[0] + 0.25 * u_ba[0]),
+        b.y + bd.length * (0.75 * u_bd[1] + 0.25 * u_ba[1]),
+    )
+    be = postulate_1(b, e)
+    angle_abe = Angle(a, b, e)
+    cd = postulate_1(c, d)
+
+    return [
+        ProofStep(
+            1,
+            "Given straight line AB, point B on it, and straight lines BC "
+            "and BD lying on opposite sides of AB such that angle ABC + "
+            "angle ABD equals two right angles.",
+            "Given",
+            (ab, bc, bd, b, angle_abc, angle_abd),
+        ),
+        ProofStep(
+            2,
+            "Assume for contradiction that BD is not in a straight line "
+            "with CB; let BE be a distinct hypothetical ray in a straight "
+            "line with CB on the same side of AB as D.",
+            "Assumption (Reductio ad absurdum)",
+            (e, be),
+        ),
+        ProofStep(
+            3,
+            "Since straight line AB stands on the supposed straight line "
+            "CBE, the adjacent angles ABC and ABE together equal two right "
+            "angles.",
+            "Proposition I.13 (hypothetical)",
+            (ab, bc, be, angle_abc, angle_abe),
+        ),
+        ProofStep(
+            4,
+            "Since angle ABC + angle ABD also equals two right angles and "
+            "all right angles are equal, angle ABC + angle ABE = angle ABC "
+            "+ angle ABD.",
+            "Postulate 4, Common Notion 1",
+            (angle_abc, angle_abe, angle_abd),
+        ),
+        ProofStep(
+            5,
+            "Subtract the common angle ABC from both sides to obtain "
+            "angle ABE = angle ABD.",
+            "Common Notion 3",
+            (angle_abe, angle_abd),
+        ),
+        ProofStep(
+            6,
+            "Contradiction: BE lies strictly between BA and BD, so angle "
+            "ABE is strictly smaller than angle ABD.",
+            "Common Notion 5",
+            (angle_abe, angle_abd),
+        ),
+        ProofStep(
+            7,
+            "Reject the assumption: no ray other than BD can be in a straight "
+            "line with CB; therefore BC and BD lie in a single straight line.",
+            "Conclusion",
+            (ab, bc, bd, cd),
         ),
     ]

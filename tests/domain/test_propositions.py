@@ -16,6 +16,7 @@ from domain.propositions import (
     proposition_i_11,
     proposition_i_12,
     proposition_i_13,
+    proposition_i_14,
 )
 from math_framework.geometry import (
     Angle,
@@ -1040,6 +1041,64 @@ class TestPropositionI13(unittest.TestCase):
                 Point(2.0, 0.0),
                 Point(0.0, 0.0),
                 Point(4.0, 0.0),
+            )
+
+
+class TestPropositionI14(unittest.TestCase):
+    def test_returns_the_requested_contradiction_steps(self):
+        steps = proposition_i_14(
+            Point(0.0, 0.0),
+            Point(2.0, 0.0),
+            Point(2.0, 3.0),
+            Point(2.0, -3.0),
+        )
+
+        self.assertEqual(len(steps), 7)
+        self.assertEqual([step.step_number for step in steps], list(range(1, 8)))
+        self.assertEqual(steps[0].justification, "Given")
+        self.assertEqual(
+            steps[1].justification,
+            "Assumption (Reductio ad absurdum)",
+        )
+        self.assertEqual(steps[2].justification, "Proposition I.13 (hypothetical)")
+        self.assertEqual(steps[3].justification, "Postulate 4, Common Notion 1")
+        self.assertEqual(steps[4].justification, "Common Notion 3")
+        self.assertEqual(steps[5].justification, "Common Notion 5")
+        self.assertEqual(steps[6].justification, "Conclusion")
+
+        e, be = steps[1].elements
+        self.assertIsInstance(e, Point)
+        self.assertIsInstance(be, Segment)
+        self.assertGreater(e.y, -3.0)
+        self.assertLess(e.y, 0.0)
+
+        angle_abe, angle_abd = steps[4].elements
+        self.assertIsInstance(angle_abe, Angle)
+        self.assertIsInstance(angle_abd, Angle)
+        self.assertLess(angle_abe.measure, angle_abd.measure)
+        self.assertIsInstance(steps[6].elements[3], Segment)
+
+    def test_rejects_invalid_ray_and_angle_hypotheses(self):
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            proposition_i_14(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(2.0, 0.0),
+                Point(2.0, -3.0),
+            )
+        with self.assertRaisesRegex(ValueError, "opposite sides"):
+            proposition_i_14(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(2.0, 3.0),
+                Point(3.0, 2.0),
+            )
+        with self.assertRaisesRegex(ValueError, "two right angles"):
+            proposition_i_14(
+                Point(0.0, 0.0),
+                Point(2.0, 0.0),
+                Point(2.0, 3.0),
+                Point(3.0, -1.0),
             )
 
 if __name__ == "__main__":

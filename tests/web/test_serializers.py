@@ -16,6 +16,8 @@ class TestWebSerializers(unittest.TestCase):
         i1 = next(node for node in data["nodes"] if node["id"] == "PROP.I.1")
         self.assertTrue(i1["interactive"])
         self.assertEqual(i1["parameters"]["points"], ["A", "B"])
+        i14 = next(node for node in data["nodes"] if node["id"] == "PROP.I.14")
+        self.assertEqual(i14["parameters"]["points"], ["A", "B", "C", "D"])
 
     def test_serializes_supported_proof_elements(self):
         steps = serialize_proof_steps(

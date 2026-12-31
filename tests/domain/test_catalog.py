@@ -16,6 +16,7 @@ from domain.propositions import (
     proposition_i_11,
     proposition_i_12,
     proposition_i_13,
+    proposition_i_14,
 )
 from math_framework.geometry import Point
 
@@ -437,6 +438,38 @@ class TestBuildElementsGraph(unittest.TestCase):
             7,
         )
 
+    def test_catalog_includes_proposition_i_14(self):
+        graph = build_elements_graph()
+        proposition = graph.get_node("PROP.I.14")
+
+        self.assertEqual(proposition.kind, NodeKind.PROPOSITION)
+        self.assertEqual(proposition.title, "Prop. I.14")
+        self.assertEqual(
+            proposition.statement,
+            "If two straight lines stand on opposite sides of a straight line "
+            "and make adjacent angles equal to two right angles, they are in "
+            "one straight line.",
+        )
+        self.assertEqual(
+            tuple(node.id for node in graph.dependencies_of("PROP.I.14")),
+            ("POST.4", "CN.1", "CN.3", "CN.5", "PROP.I.13"),
+        )
+        self.assertEqual(graph.level_of("PROP.I.14"), 9)
+        layer_nine_ids = {node.id for node in graph.layers()[9]}
+        self.assertIn("PROP.I.14", layer_nine_ids)
+        self.assertIs(PROPOSITIONS["PROP.I.14"], proposition_i_14)
+        self.assertEqual(
+            len(
+                PROPOSITIONS["PROP.I.14"](
+                    Point(0.0, 0.0),
+                    Point(2.0, 0.0),
+                    Point(2.0, 3.0),
+                    Point(2.0, -3.0),
+                )
+            ),
+            7,
+        )
+
     def test_catalog_contains_expected_items_and_proposition_dependencies(self):
         graph = build_elements_graph()
 
@@ -469,6 +502,7 @@ class TestBuildElementsGraph(unittest.TestCase):
                 "PROP.I.12",
                 "CN.2",
                 "PROP.I.13",
+                "PROP.I.14",
             },
         )
         self.assertEqual(graph.get_node("DEF.15").kind, NodeKind.DEFINITION)

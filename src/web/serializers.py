@@ -33,6 +33,7 @@ for _id, _letters, _defaults in (
     ("PROP.I.11", ("A", "B", "C"), ((0, 0), (4, 0), (2, 0))),
     ("PROP.I.12", ("A", "B", "C"), ((0, 0), (4, 0), (2, 2))),
     ("PROP.I.13", ("A", "B", "C", "D"), ((0, 2), (2, 0), (0, 0), (4, 0))),
+    ("PROP.I.14", ("A", "B", "C", "D"), ((0, 0), (2, 0), (2, 3), (2, -3))),
 ):
     PARAMETER_SCHEMAS[_id] = _point_fields(_letters, _defaults)
     if _id in {"PROP.I.10", "PROP.I.11"}:
